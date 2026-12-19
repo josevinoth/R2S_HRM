@@ -1,0 +1,153 @@
+from decimal import Decimal
+from django.db import models
+
+from apps.core.models import SalaryRecord, SalaryStructure, TenantScopedModel
+
+
+class EmployeeCompensation(TenantScopedModel):
+    employee = models.OneToOneField(
+        "employees.Employee", on_delete=models.CASCADE, related_name="compensation"
+    )
+    salary_structure = models.ForeignKey(
+        SalaryStructure, on_delete=models.SET_NULL, null=True, blank=True, related_name="compensations"
+    )
+    ctc_annual = models.DecimalField(max_digits=14, decimal_places=2)
+    basic_monthly = models.DecimalField(max_digits=12, decimal_places=2)
+    hra_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    special_allowance_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    other_allowances_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    tax_regime = models.CharField(
+        max_length=10, choices=SalaryRecord.TaxRegime.choices, default=SalaryRecord.TaxRegime.NEW
+    )
+    work_state = models.CharField(max_length=100, default="Maharashtra")
+    effective_from = models.DateField()
+    pf_applicable = models.BooleanField(default=True)
+    esi_applicable = models.BooleanField(default=True)
+    pt_applicable = models.BooleanField(default=True)
+    lwf_applicable = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "pay_employee_compensations"
+        ordering = ["employee__employee_code"]
+
+    @property
+    def monthly_gross_fixed(self) -> Decimal:
+        return (
+            self.basic_monthly
+            + self.hra_monthly
+            + self.special_allowance_monthly
+            + self.other_allowances_monthly
+        )
+
+
+class TaxDeclaration(TenantScopedModel):
+    class Status(models.TextChoices):
+        SUBMITTED = "Submitted", "Submitted"
+        VERIFIED = "Verified", "Verified"
+        LOCKED = "Locked", "Locked"
+
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.CASCADE, related_name="tax_declarations"
+    )
+    financial_year = models.CharField(max_length=20, help_text="e.g. 2026-2027")
+    tax_regime = models.CharField(
+        max_length=10, choices=SalaryRecord.TaxRegime.choices, default=SalaryRecord.TaxRegime.NEW
+    )
+    section_80c = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    section_80d = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    hra_rent_annual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    nps_80ccd = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    other_exemptions = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+
+    class Meta:
+        db_table = "pay_tax_declarations"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "employee", "financial_year"],
+                name="uq_pay_tax_decl_tenant_emp_fy",
+            )
+        ]
+
+
+class PayrollRun(TenantScopedModel):
+    class Status(models.TextChoices):
+        DRAFT = "Draft", "Draft"
+        PROCESSED = "Processed", "Processed"
+        APPROVED = "Approved", "Approved"
+        PAID = "Paid", "Paid"
+        LOCKED = "Locked", "Locked"
+
+    month = models.PositiveSmallIntegerField()
+    year = models.PositiveSmallIntegerField()
+    financial_year = models.CharField(max_length=20)
+    pay_date = models.DateField()
+    total_days = models.PositiveSmallIntegerField(default=30)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+
+    total_employees = models.PositiveIntegerField(default=0)
+    total_gross = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal("0.00"))
+    total_deductions = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal("0.00"))
+    total_net_pay = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal("0.00"))
+    total_employer_contributions = models.DecimalField(
+        max_digits=15, decimal_places=2, default=Decimal("0.00")
+    )
+
+    processed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="processed_payrolls"
+    )
+    processed_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="approved_payrolls"
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    remarks = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "pay_runs"
+        ordering = ["-year", "-month"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "month", "year"], name="uq_pay_run_tenant_month_year"
+            )
+        ]
+
+
+class Payslip(TenantScopedModel):
+    payroll_run = models.ForeignKey(PayrollRun, on_delete=models.CASCADE, related_name="payslips")
+    employee = models.ForeignKey("employees.Employee", on_delete=models.CASCADE, related_name="payslips")
+
+    working_days = models.DecimalField(max_digits=5, decimal_places=2)
+    paid_days = models.DecimalField(max_digits=5, decimal_places=2)
+    lop_days = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+
+    gross_earnings = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    pf_employee = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    pf_employer = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    esi_employee = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    esi_employer = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    professional_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    tds = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    lwf_employee = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    lwf_employer = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    gratuity_accrual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    bonus_accrual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+
+    total_deductions = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    net_pay = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+
+    earnings_breakdown = models.JSONField(default=dict)
+    deductions_breakdown = models.JSONField(default=dict)
+    employer_breakdown = models.JSONField(default=dict)
+    is_published = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "pay_payslips"
+        ordering = ["employee__employee_code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "payroll_run", "employee"],
+                name="uq_pay_payslip_tenant_run_emp",
+            )
+        ]

@@ -52,8 +52,13 @@ class HasTenantPermission(BasePermission):
             return False
 
         perm_code = getattr(view, "required_permission", None)
+        action_map = getattr(view, "action_permission_map", None)
+        view_action = getattr(view, "action", None)
         perm_map = getattr(view, "permission_map", None)
-        if perm_map and request.method in perm_map:
+
+        if action_map and view_action in action_map:
+            perm_code = action_map[view_action]
+        elif perm_map and request.method in perm_map:
             perm_code = perm_map[request.method]
 
         if not perm_code:

@@ -2,11 +2,15 @@ from rest_framework import serializers
 from apps.accounts.models import User
 from apps.subscriptions.models import Subscription
 from apps.tenants.models import Branch, PlatformConfiguration, Tenant
+from apps.tenants.validators import validate_company_logo
 
 
 class TenantSerializer(serializers.ModelSerializer):
     employee_count = serializers.SerializerMethodField()
     active_subscription = serializers.SerializerMethodField()
+    company_logo = serializers.ImageField(
+        required=False, allow_null=True, validators=[validate_company_logo]
+    )
 
     class Meta:
         model = Tenant
@@ -69,6 +73,9 @@ class TenantSerializer(serializers.ModelSerializer):
 class CustomerRegistrationSerializer(serializers.Serializer):
     company_name = serializers.CharField(max_length=255)
     legal_company_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    company_logo = serializers.ImageField(
+        required=False, allow_null=True, validators=[validate_company_logo]
+    )
     company_email = serializers.EmailField()
     company_phone = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
     registered_address = serializers.CharField(required=False, allow_blank=True, default="")

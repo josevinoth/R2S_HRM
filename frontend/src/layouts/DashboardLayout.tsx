@@ -15,8 +15,17 @@ import {
   Users,
   Layers,
   Clock,
+  Pin,
+  PinOff,
+  CalendarDays,
+  CalendarClock,
+  IndianRupee,
+  Sliders,
+  FileSpreadsheet,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import r2sLogo from "../assets/r2s-wordmark.svg";
 
 interface NavItem {
   label: string;
@@ -29,6 +38,20 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
   const { user, tenant, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pinnedOpen, setPinnedOpen] = useState<boolean>(() => {
+    return localStorage.getItem("r2s_sidebar_pinned") === "true";
+  });
+  const [isHovered, setIsHovered] = useState(false);
+
+  const collapsed = !pinnedOpen && !isHovered && !sidebarOpen;
+
+  const togglePinned = () => {
+    setPinnedOpen((prev) => {
+      const next = !prev;
+      localStorage.setItem("r2s_sidebar_pinned", String(next));
+      return next;
+    });
+  };
 
   const superAdminNav: NavItem[] = [
     { label: "Dashboard", to: "/saas/dashboard", icon: <LayoutDashboard size={18} /> },
@@ -48,14 +71,20 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} /> },
     { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
     { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
+    { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
+    { label: "Shifts & Holidays", to: "/company/shifts-holidays", icon: <CalendarClock size={18} /> },
+    { label: "Leave Management", to: "/company/leaves", icon: <CalendarDays size={18} /> },
+    { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} /> },
+    { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
+    { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
+    { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
+    { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
     { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
     { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },
     { label: "User Management", to: "/company/users", icon: <Users size={18} /> },
     { label: "Role Management", to: "/company/roles", icon: <Shield size={18} /> },
     { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
     { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
-    { label: "Attendance & Leave (Phase 3)", to: "/company/upcoming/attendance", icon: <Clock size={18} />, upcoming: true },
-    { label: "Indian Payroll (Phase 4)", to: "/company/upcoming/payroll", icon: <Clock size={18} />, upcoming: true },
   ];
 
   const navItems = mode === "superadmin" ? superAdminNav : companyNav;
@@ -75,15 +104,43 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         />
       )}
 
-      <aside className={`r2s-sidebar ${sidebarOpen ? "open" : ""}`}>
+      <aside
+        className={`r2s-sidebar ${sidebarOpen ? "open" : ""} ${collapsed ? "collapsed" : ""}`}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <div className="r2s-sidebar-brand">
-          <div className="r2s-brand-badge">R2S</div>
-          <div>
-            <div className="fw-bold text-white lh-sm">R2S HRMS Cloud</div>
-            <div className="small text-secondary" style={{ fontSize: "0.75rem" }}>
-              {mode === "superadmin" ? "SaaS Control Plane" : tenant?.company_name || "Company Portal"}
+          <div className="d-flex align-items-center gap-2 overflow-hidden">
+            <div
+              className="bg-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+              style={{ width: 46, height: 34, padding: "4px 6px" }}
+            >
+              <img
+                src={r2sLogo}
+                alt="R2S HRMS Cloud"
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
             </div>
+            {!collapsed && (
+              <div className="text-truncate" style={{ minWidth: 0 }}>
+                <div className="fw-bold text-white lh-sm" style={{ fontSize: "0.95rem" }}>R2S HRMS Cloud</div>
+                <div className="small text-secondary text-truncate" style={{ fontSize: "0.73rem" }}>
+                  {mode === "superadmin" ? "SaaS Control Plane" : tenant?.company_name || "Company Portal"}
+                </div>
+              </div>
+            )}
           </div>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={togglePinned}
+              className="r2s-collapse-btn d-none d-lg-inline-flex"
+              title={pinnedOpen ? "Unpin (collapse on leave)" : "Pin sidebar open"}
+              aria-label={pinnedOpen ? "Unpin sidebar" : "Pin sidebar open"}
+            >
+              {pinnedOpen ? <PinOff size={15} /> : <Pin size={15} />}
+            </button>
+          )}
         </div>
 
         <nav className="py-3 flex-grow-1 overflow-auto">
@@ -91,15 +148,20 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
             <NavLink
               key={item.to}
               to={item.to}
+              title={collapsed ? item.label : undefined}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
             >
-              {item.icon}
-              <span className="flex-grow-1 text-truncate">{item.label}</span>
-              {item.upcoming && (
-                <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
-                  Soon
-                </span>
+              <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
+              {!collapsed && (
+                <>
+                  <span className="flex-grow-1 text-truncate">{item.label}</span>
+                  {item.upcoming && (
+                    <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
+                      Soon
+                    </span>
+                  )}
+                </>
               )}
             </NavLink>
           ))}
@@ -108,10 +170,11 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         <div className="p-3 border-top border-secondary border-opacity-25">
           <button
             onClick={handleLogout}
-            className="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
+            title={collapsed ? "Sign Out" : undefined}
+            className="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-2 r2s-signout-btn"
           >
             <LogOut size={16} />
-            Sign Out
+            {!collapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>

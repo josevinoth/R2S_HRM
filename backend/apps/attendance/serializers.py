@@ -1,0 +1,66 @@
+from rest_framework import serializers
+from apps.attendance.models import (
+    AttendanceLog,
+    AttendanceRegularization,
+    EmployeeShiftAssignment,
+    Holiday,
+    Shift,
+)
+
+
+class ShiftSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Shift
+        fields = [
+            "id", "name", "code", "start_time", "end_time", "grace_minutes",
+            "half_day_hours", "full_day_hours", "weekly_off_days", "is_default", "is_active",
+        ]
+
+
+class EmployeeShiftAssignmentSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+    shift_name = serializers.CharField(source="shift.name", read_only=True)
+
+    class Meta:
+        model = EmployeeShiftAssignment
+        fields = [
+            "id", "employee", "employee_name", "employee_code", "shift",
+            "shift_name", "effective_from", "effective_to", "is_active",
+        ]
+
+
+class HolidaySerializer(serializers.ModelSerializer):
+    branch_name = serializers.CharField(source="branch.name", read_only=True, default="All Branches")
+
+    class Meta:
+        model = Holiday
+        fields = ["id", "name", "date", "holiday_type", "branch", "branch_name", "is_optional"]
+
+
+class AttendanceLogSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+    shift_name = serializers.CharField(source="shift.name", read_only=True, default=None)
+
+    class Meta:
+        model = AttendanceLog
+        fields = [
+            "id", "employee", "employee_code", "employee_name", "attendance_date",
+            "shift", "shift_name", "check_in", "check_out", "work_hours",
+            "status", "is_late", "late_minutes", "source", "latitude", "longitude", "remarks",
+        ]
+
+
+class AttendanceRegularizationSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+
+    class Meta:
+        model = AttendanceRegularization
+        fields = [
+            "id", "employee", "employee_code", "employee_name", "attendance_date",
+            "requested_check_in", "requested_check_out", "reason", "status",
+            "reviewed_by", "reviewed_at", "review_remarks", "created_at",
+        ]
+        read_only_fields = ["id", "status", "reviewed_by", "reviewed_at", "review_remarks", "created_at"]

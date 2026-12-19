@@ -18,6 +18,7 @@ export interface TenantInfo {
   tenant_code: string;
   company_name: string;
   legal_company_name?: string;
+  company_logo?: string | null;
   company_email?: string;
   company_phone?: string;
   registered_address?: string;

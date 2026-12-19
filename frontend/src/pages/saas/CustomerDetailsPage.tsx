@@ -10,22 +10,56 @@ export const CustomerDetailsPage: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [activity, setActivity] = useState<any[]>([]);
   const [tab, setTab] = useState<"info" | "subscription" | "users" | "modules" | "activity">("info");
+  const [newUser, setNewUser] = useState({ first_name: "", last_name: "", email: "", password: "" });
+  const [userMsg, setUserMsg] = useState("");
+  const [userErr, setUserErr] = useState("");
+
+  const loadUsers = () => {
+    api.get(`/saas/tenants/${id}/users/`).then((res) => setUsers(res.data.results || []));
+  };
 
   useEffect(() => {
     api.get(`/saas/tenants/${id}/`).then((res) => setTenant(res.data));
-    api.get(`/saas/tenants/${id}/users/`).then((res) => setUsers(res.data.results || []));
+    loadUsers();
     api.get(`/saas/tenants/${id}/activity/`).then((res) => setActivity(res.data.results || []));
   }, [id]);
+
+  const handleAddCompanyAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUserMsg("");
+    setUserErr("");
+    try {
+      const res = await api.post(`/saas/tenants/${id}/users/`, {
+        ...newUser,
+        role_code: "COMPANY_ADMIN",
+      });
+      setUserMsg(`Company Admin ${res.data.email} added (${res.data.status}).`);
+      setNewUser({ first_name: "", last_name: "", email: "", password: "" });
+      loadUsers();
+    } catch (err: any) {
+      setUserErr(err.response?.data?.error?.message || "Failed to add user.");
+    }
+  };
 
   if (!tenant) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>;
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h4 className="fw-bold mb-1">{tenant.company_name}</h4>
-          <span className="text-muted small me-2">{tenant.tenant_code}</span>
-          <StatusBadge status={tenant.status} />
+        <div className="d-flex align-items-center gap-3">
+          {tenant.company_logo && (
+            <img
+              src={tenant.company_logo}
+              alt={tenant.company_name}
+              className="rounded-3 border bg-white p-1"
+              style={{ width: 56, height: 56, objectFit: "contain" }}
+            />
+          )}
+          <div>
+            <h4 className="fw-bold mb-1">{tenant.company_name}</h4>
+            <span className="text-muted small me-2">{tenant.tenant_code}</span>
+            <StatusBadge status={tenant.status} />
+          </div>
         </div>
       </div>
 
@@ -76,21 +110,43 @@ export const CustomerDetailsPage: React.FC = () => {
         )}
 
         {tab === "users" && (
-          <table className="table table-sm mb-0">
-            <thead className="table-light">
-              <tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.full_name}</td>
-                  <td>{u.email}</td>
-                  <td>{(u.roles || []).join(", ")}</td>
-                  <td><StatusBadge status={u.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div>
+            {userMsg && <div className="alert alert-success py-2 small">{userMsg}</div>}
+            {userErr && <div className="alert alert-danger py-2 small">{userErr}</div>}
+            <form onSubmit={handleAddCompanyAdmin} className="row g-2 mb-4 pb-3 border-bottom">
+              <div className="col-md-2">
+                <input className="form-control form-control-sm" placeholder="First Name *" required value={newUser.first_name} onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })} />
+              </div>
+              <div className="col-md-2">
+                <input className="form-control form-control-sm" placeholder="Last Name" value={newUser.last_name} onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })} />
+              </div>
+              <div className="col-md-3">
+                <input type="email" className="form-control form-control-sm" placeholder="Company Admin Email *" required value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
+              </div>
+              <div className="col-md-3">
+                <input type="password" className="form-control form-control-sm" placeholder="Initial Password *" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+              </div>
+              <div className="col-md-2">
+                <button type="submit" className="btn btn-sm btn-primary w-100">+ Add Admin</button>
+              </div>
+            </form>
+
+            <table className="table table-sm mb-0">
+              <thead className="table-light">
+                <tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.full_name}</td>
+                    <td>{u.email}</td>
+                    <td>{(u.roles || []).join(", ")}</td>
+                    <td><StatusBadge status={u.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {tab === "modules" && (

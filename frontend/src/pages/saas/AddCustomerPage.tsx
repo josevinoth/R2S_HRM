@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import api from "../../services/api";
 import { SubscriptionPlan } from "../../types";
+import { LogoUploader } from "../../components/LogoUploader";
 
 export const AddCustomerPage: React.FC = () => {
   const navigate = useNavigate();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const { register, handleSubmit, formState: { isSubmitting } } = useForm({
     defaultValues: {
@@ -38,14 +40,23 @@ export const AddCustomerPage: React.FC = () => {
   const onSubmit = async (data: any) => {
     setError("");
     try {
-      const res = await api.post("/saas/tenants/", {
-        ...data,
-        plan_id: Number(data.plan_id),
-        employee_limit: Number(data.employee_limit),
+      const fd = new FormData();
+      Object.entries(data).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+          fd.append(k, String(v));
+        }
+      });
+      if (logoFile) {
+        fd.append("company_logo", logoFile);
+      }
+      const res = await api.post("/saas/tenants/", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
       navigate(`/saas/customers/${res.data.tenant.id}`);
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || "Failed to register customer.");
+      const details = err.response?.data?.error?.details;
+      const logoErr = details?.company_logo?.[0];
+      setError(logoErr || err.response?.data?.error?.message || "Failed to register customer.");
     }
   };
 
@@ -86,6 +97,9 @@ export const AddCustomerPage: React.FC = () => {
           <div className="col-md-4">
             <label className="form-label small fw-medium">Pincode</label>
             <input className="form-control" {...register("pincode")} />
+          </div>
+          <div className="col-12">
+            <LogoUploader onFileValidated={setLogoFile} />
           </div>
         </div>
 

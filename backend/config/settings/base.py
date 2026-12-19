@@ -35,6 +35,10 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.notifications",
     "apps.employees",
+    "apps.attendance",
+    "apps.leaves",
+    "apps.payroll",
+    "apps.operations",
 ]
 
 MIDDLEWARE = [

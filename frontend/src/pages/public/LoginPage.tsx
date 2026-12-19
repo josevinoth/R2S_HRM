@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import r2sLogo from "../../assets/r2s-wordmark.svg";
 
 interface LoginForm {
   email: string;
@@ -29,9 +30,13 @@ export const LoginPage: React.FC = () => {
     <div className="min-vh-100 d-flex align-items-center justify-content-center p-3" style={{ background: "#0f172a" }}>
       <div className="card border-0 shadow-lg" style={{ maxWidth: 420, width: "100%", borderRadius: 16 }}>
         <div className="card-body p-4 p-md-5">
-          <div className="d-flex align-items-center gap-2 mb-4">
-            <div className="r2s-brand-badge">R2S</div>
-            <div>
+          <div className="d-flex align-items-center gap-3 mb-4">
+            <img
+              src={r2sLogo}
+              alt="R2S HRMS Cloud"
+              style={{ height: 34, width: "auto", objectFit: "contain" }}
+            />
+            <div className="border-start ps-3">
               <h5 className="fw-bold mb-0">R2S HRMS Cloud</h5>
               <small className="text-muted">Enterprise Multi-Tenant Platform</small>
             </div>

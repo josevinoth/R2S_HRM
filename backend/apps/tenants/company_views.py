@@ -2,7 +2,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import parsers, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -77,10 +77,11 @@ class CompanyDashboardView(APIView):
 
 class CompanyProfileView(APIView):
     permission_classes = [HasTenantPermission]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
     permission_map = {"GET": None, "PATCH": "manage_company_settings"}
 
     def get(self, request):
-        return Response({"success": True, "data": TenantSerializer(request.tenant).data})
+        return Response({"success": True, "data": TenantSerializer(request.tenant, context={"request": request}).data})
 
     def patch(self, request):
         allowed_fields = {
@@ -89,7 +90,9 @@ class CompanyProfileView(APIView):
             "pincode", "timezone", "currency", "date_format", "financial_year_start",
         }
         filtered = {k: v for k, v in request.data.items() if k in allowed_fields}
-        serializer = TenantSerializer(request.tenant, data=filtered, partial=True)
+        serializer = TenantSerializer(
+            request.tenant, data=filtered, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         AuditService.log(

@@ -1,0 +1,99 @@
+import React, { useEffect, useState } from "react";
+import api from "../../services/api";
+
+export const MyPayslipsPage: React.FC = () => {
+  const [data, setData] = useState<any>(null);
+  const [decl, setDecl] = useState({
+    financial_year: "2026-2027",
+    tax_regime: "New",
+    section_80c: "0",
+    section_80d: "0",
+    hra_rent_annual: "0",
+  });
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    api.get("/company/payroll/ess/").then((res) => {
+      setData(res.data);
+      if (res.data.declaration) {
+        setDecl({
+          financial_year: res.data.declaration.financial_year,
+          tax_regime: res.data.declaration.tax_regime,
+          section_80c: res.data.declaration.section_80c,
+          section_80d: res.data.declaration.section_80d,
+          hra_rent_annual: res.data.declaration.hra_rent_annual,
+        });
+      }
+    });
+  }, []);
+
+  const saveDecl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaved(false);
+    await api.post("/company/payroll/ess/", decl);
+    setSaved(true);
+  };
+
+  if (!data) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>;
+
+  return (
+    <div>
+      <h4 className="fw-bold mb-1">My Payslips &amp; Tax Declarations</h4>
+      <p className="text-muted small mb-4">View published monthly payslips and submit annual IT declarations</p>
+
+      <div className="row g-4">
+        <div className="col-lg-7">
+          <div className="r2s-card p-4 h-100">
+            <h6 className="fw-bold mb-3">Published Payslips</h6>
+            <table className="table table-sm mb-0">
+              <thead className="table-light">
+                <tr><th>Month/Year</th><th>Gross</th><th>Deductions</th><th>TDS</th><th>Net Pay</th></tr>
+              </thead>
+              <tbody>
+                {(data.payslips || []).map((p: any) => (
+                  <tr key={p.id}>
+                    <td className="small fw-semibold">{p.month}/{p.year}</td>
+                    <td className="small">₹{p.gross_earnings}</td>
+                    <td className="small">₹{p.total_deductions}</td>
+                    <td className="small">₹{p.tds}</td>
+                    <td className="small fw-bold text-success">₹{p.net_pay}</td>
+                  </tr>
+                ))}
+                {(!data.payslips || data.payslips.length === 0) && (
+                  <tr><td colSpan={5} className="text-muted small py-3 text-center">No published payslips yet.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="col-lg-5">
+          <form onSubmit={saveDecl} className="r2s-card p-4">
+            <h6 className="fw-bold mb-3">IT Declaration (FY {decl.financial_year})</h6>
+            {saved && <div className="alert alert-success py-2 small">Declaration saved.</div>}
+            <div className="mb-2">
+              <label className="form-label small fw-medium">Tax Regime</label>
+              <select className="form-select form-select-sm" value={decl.tax_regime} onChange={(e) => setDecl({ ...decl, tax_regime: e.target.value })}>
+                <option value="New">New Tax Regime</option>
+                <option value="Old">Old Tax Regime</option>
+              </select>
+            </div>
+            <div className="mb-2">
+              <label className="form-label small fw-medium">Section 80C (Annual ₹)</label>
+              <input type="number" className="form-control form-control-sm" value={decl.section_80c} onChange={(e) => setDecl({ ...decl, section_80c: e.target.value })} />
+            </div>
+            <div className="mb-2">
+              <label className="form-label small fw-medium">Section 80D Health Insurance (₹)</label>
+              <input type="number" className="form-control form-control-sm" value={decl.section_80d} onChange={(e) => setDecl({ ...decl, section_80d: e.target.value })} />
+            </div>
+            <div className="mb-3">
+              <label className="form-label small fw-medium">Annual HRA Rent Paid (₹)</label>
+              <input type="number" className="form-control form-control-sm" value={decl.hra_rent_annual} onChange={(e) => setDecl({ ...decl, hra_rent_annual: e.target.value })} />
+            </div>
+            <button type="submit" disabled={!data.employee} className="btn btn-sm btn-primary w-100">Save Declaration</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};

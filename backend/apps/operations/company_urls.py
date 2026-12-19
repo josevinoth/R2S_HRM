@@ -1,0 +1,27 @@
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from apps.operations.views import (
+    AppraisalCycleViewSet,
+    CandidateApplicationViewSet,
+    CompanySupportTicketViewSet,
+    EmployeeGoalViewSet,
+    ExpenseClaimViewSet,
+    HRAnalyticsReportView,
+    JobPostingViewSet,
+    PerformanceReviewViewSet,
+)
+
+router = DefaultRouter()
+router.register("jobs", JobPostingViewSet, basename="ops-jobs")
+router.register("candidates", CandidateApplicationViewSet, basename="ops-candidates")
+router.register("cycles", AppraisalCycleViewSet, basename="ops-cycles")
+router.register("goals", EmployeeGoalViewSet, basename="ops-goals")
+router.register("reviews", PerformanceReviewViewSet, basename="ops-reviews")
+router.register("expenses", ExpenseClaimViewSet, basename="ops-expenses")
+router.register("support", CompanySupportTicketViewSet, basename="ops-support")
+
+urlpatterns = [
+    path("reports/analytics/", HRAnalyticsReportView.as_view(), name="ops-analytics"),
+    path("", include(router.urls)),
+]

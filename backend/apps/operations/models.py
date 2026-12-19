@@ -1,0 +1,199 @@
+from decimal import Decimal
+from django.db import models
+
+from apps.core.models import TenantScopedModel
+
+
+class JobPosting(TenantScopedModel):
+    class Status(models.TextChoices):
+        DRAFT = "Draft", "Draft"
+        OPEN = "Open", "Open"
+        ON_HOLD = "On Hold", "On Hold"
+        CLOSED = "Closed", "Closed"
+
+    title = models.CharField(max_length=150)
+    code = models.CharField(max_length=30)
+    department = models.ForeignKey(
+        "employees.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="job_postings"
+    )
+    designation = models.ForeignKey(
+        "employees.Designation", on_delete=models.SET_NULL, null=True, blank=True, related_name="job_postings"
+    )
+    employment_type = models.CharField(max_length=30, default="Full-Time")
+    openings_count = models.PositiveIntegerField(default=1)
+    location = models.CharField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN, db_index=True)
+    posted_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="job_postings"
+    )
+
+    class Meta:
+        db_table = "ops_job_postings"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "code"], name="uq_ops_job_tenant_code")
+        ]
+
+
+class CandidateApplication(TenantScopedModel):
+    class Stage(models.TextChoices):
+        APPLIED = "Applied", "Applied"
+        SCREENING = "Screening", "Screening"
+        INTERVIEW = "Interview", "Interview"
+        OFFERED = "Offered", "Offered"
+        HIRED = "Hired", "Hired"
+        REJECTED = "Rejected", "Rejected"
+
+    job_posting = models.ForeignKey(JobPosting, on_delete=models.CASCADE, related_name="candidates")
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True)
+    experience_years = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("0.0"))
+    current_ctc = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    expected_ctc = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.APPLIED, db_index=True)
+    interview_date = models.DateTimeField(null=True, blank=True)
+    rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "ops_candidates"
+        ordering = ["-created_at"]
+
+
+class AppraisalCycle(TenantScopedModel):
+    class Status(models.TextChoices):
+        DRAFT = "Draft", "Draft"
+        ACTIVE = "Active", "Active"
+        COMPLETED = "Completed", "Completed"
+
+    name = models.CharField(max_length=150)
+    financial_year = models.CharField(max_length=20)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+
+    class Meta:
+        db_table = "ops_appraisal_cycles"
+        ordering = ["-start_date"]
+
+
+class EmployeeGoal(TenantScopedModel):
+    class Status(models.TextChoices):
+        NOT_STARTED = "Not Started", "Not Started"
+        IN_PROGRESS = "In Progress", "In Progress"
+        COMPLETED = "Completed", "Completed"
+
+    cycle = models.ForeignKey(AppraisalCycle, on_delete=models.CASCADE, related_name="goals")
+    employee = models.ForeignKey("employees.Employee", on_delete=models.CASCADE, related_name="goals")
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    weightage = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("25.00"))
+    target_date = models.DateField(null=True, blank=True)
+    progress_percent = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PROGRESS)
+
+    class Meta:
+        db_table = "ops_employee_goals"
+        ordering = ["-created_at"]
+
+
+class PerformanceReview(TenantScopedModel):
+    class Status(models.TextChoices):
+        SELF_REVIEW = "Self Review", "Self Review"
+        MANAGER_REVIEW = "Manager Review", "Manager Review"
+        COMPLETED = "Completed", "Completed"
+
+    cycle = models.ForeignKey(AppraisalCycle, on_delete=models.CASCADE, related_name="reviews")
+    employee = models.ForeignKey("employees.Employee", on_delete=models.CASCADE, related_name="reviews")
+    reviewer = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="conducted_reviews"
+    )
+    self_rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    manager_rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    self_comments = models.TextField(blank=True)
+    manager_comments = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SELF_REVIEW)
+
+    class Meta:
+        db_table = "ops_performance_reviews"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "cycle", "employee"], name="uq_ops_review_tenant_cycle_emp"
+            )
+        ]
+
+
+class ExpenseClaim(TenantScopedModel):
+    class Category(models.TextChoices):
+        TRAVEL = "Travel", "Travel"
+        MEALS = "Meals", "Meals & Food"
+        ACCOMMODATION = "Accommodation", "Accommodation"
+        INTERNET = "Internet", "Internet & Phone"
+        EQUIPMENT = "Equipment", "Office Equipment"
+        OTHER = "Other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        APPROVED = "Approved", "Approved"
+        REJECTED = "Rejected", "Rejected"
+        REIMBURSED = "Reimbursed", "Reimbursed"
+
+    employee = models.ForeignKey("employees.Employee", on_delete=models.CASCADE, related_name="expense_claims")
+    title = models.CharField(max_length=200)
+    category = models.CharField(max_length=30, choices=Category.choices, default=Category.TRAVEL)
+    expense_date = models.DateField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=10, default="INR")
+    receipt = models.FileField(upload_to="tenant_expenses/%Y/%m/", null=True, blank=True)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    reviewed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_expenses"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_remarks = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "ops_expense_claims"
+        ordering = ["-created_at"]
+
+
+class SupportTicket(TenantScopedModel):
+    class Category(models.TextChoices):
+        TECHNICAL = "Technical", "Technical"
+        BILLING = "Billing", "Billing & Subscription"
+        PAYROLL = "Payroll", "Payroll & Statutory"
+        ACCESS = "Access", "Access & RBAC"
+        GENERAL = "General", "General"
+
+    class Priority(models.TextChoices):
+        LOW = "Low", "Low"
+        MEDIUM = "Medium", "Medium"
+        HIGH = "High", "High"
+        CRITICAL = "Critical", "Critical"
+
+    class Status(models.TextChoices):
+        OPEN = "Open", "Open"
+        IN_PROGRESS = "In Progress", "In Progress"
+        RESOLVED = "Resolved", "Resolved"
+        CLOSED = "Closed", "Closed"
+
+    ticket_number = models.CharField(max_length=40, unique=True)
+    created_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="created_tickets"
+    )
+    subject = models.CharField(max_length=200)
+    category = models.CharField(max_length=30, choices=Category.choices, default=Category.GENERAL)
+    priority = models.CharField(max_length=20, choices=Priority.choices, default=Priority.MEDIUM)
+    description = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN, db_index=True)
+    resolution_notes = models.TextField(blank=True)
+    assigned_to = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="assigned_tickets"
+    )
+
+    class Meta:
+        db_table = "ops_support_tickets"
+        ordering = ["-created_at"]

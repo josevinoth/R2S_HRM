@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 68" fill="none">
+  <!-- R in brand teal rgb(61, 210, 204) = #3DD2CC -->
+  <g stroke="#3DD2CC" stroke-width="9" stroke-linecap="butt" stroke-linejoin="round">
+    <path d="M12 13 H35 C47 13 52 18.5 52 25.5 C52 32.5 47 38 35 38 H12 V55"/>
+    <path d="M33 38 L51 55"/>
+  </g>
+  <!-- Soft rounded caps on R endpoints matching the reference -->
+  <rect x="8.5" y="8.5" width="7" height="9" rx="2.5" fill="#3DD2CC"/>
+  <rect x="7.5" y="51" width="9" height="6" rx="2.5" fill="#3DD2CC"/>
+  <circle cx="51" cy="54.5" r="4.5" fill="#3DD2CC"/>
+
+  <!-- 2S in brand navy rgb(18, 45, 66) = #122D42 -->
+  <g stroke="#122D42" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 2 -->
+    <path d="M74 24.5 C74 16 81 12.5 91.5 12.5 C102 12.5 108 17.5 108 24.5 C108 33 93 38 75 54 H109"/>
+
+    <!-- S: 3-piece stencil (top-right hook, main diagonal S, bottom-left hook) -->
+    <path d="M153 12.5 C162 13.5 167 17.5 168 23.5"/>
+    <path d="M141 12.5 C131 13.5 126 18.5 126 24.5 C126 31.5 133 34 148 36 C163 38 169 41 169 47 C169 52 164 54.5 154 55"/>
+    <path d="M142 55 C132 54.5 126 50.5 125 45"/>
+  </g>
+</svg>

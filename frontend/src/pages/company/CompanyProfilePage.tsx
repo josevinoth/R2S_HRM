@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import api from "../../services/api";
+import { LogoUploader } from "../../components/LogoUploader";
 
 export const CompanyProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<any>(null);
   const [branches, setBranches] = useState<any[]>([]);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -14,8 +16,19 @@ export const CompanyProfilePage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaved(false);
-    const res = await api.patch("/company/profile/", profile);
+    const fd = new FormData();
+    [
+      "company_name", "legal_company_name", "timezone", "currency",
+      "financial_year_start", "registered_address",
+    ].forEach((k) => {
+      if (profile[k] !== undefined && profile[k] !== null) fd.append(k, profile[k]);
+    });
+    if (logoFile) fd.append("company_logo", logoFile);
+    const res = await api.patch("/company/profile/", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     setProfile(res.data.data);
+    setLogoFile(null);
     setSaved(true);
   };
 
@@ -55,6 +68,9 @@ export const CompanyProfilePage: React.FC = () => {
           <div className="col-12">
             <label className="form-label small fw-medium">Registered Address</label>
             <textarea className="form-control" rows={2} value={profile.registered_address || ""} onChange={(e) => setProfile({ ...profile, registered_address: e.target.value })} />
+          </div>
+          <div className="col-12">
+            <LogoUploader existingUrl={profile.company_logo} onFileValidated={setLogoFile} />
           </div>
         </div>
         <button type="submit" className="btn btn-primary mt-3">Save Profile</button>

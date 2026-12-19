@@ -1,10 +1,11 @@
 from datetime import timedelta
 from decimal import Decimal
-from django.db import connection
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import connection, transaction
 from django.db.models import Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import parsers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -113,6 +114,7 @@ class SaasDashboardView(APIView):
 class SaasTenantViewSet(viewsets.ModelViewSet):
     serializer_class = TenantSerializer
     permission_classes = [IsSuperAdmin]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
     queryset = Tenant.objects.all().order_by("-created_at")
     search_fields = ["tenant_code", "company_name", "company_email", "city", "state"]
     filterset_fields = ["status", "country"]
@@ -125,6 +127,7 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
         company_data = {
             "company_name": d["company_name"],
             "legal_company_name": d.get("legal_company_name", ""),
+            "company_logo": d.get("company_logo"),
             "company_email": d["company_email"],
             "company_phone": d.get("company_phone", ""),
             "registered_address": d.get("registered_address", ""),
@@ -145,21 +148,27 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
             "password": d.get("admin_password", ""),
         }
 
-        result = TenantRegistrationService.register_customer(
-            company_data=company_data,
-            admin_data=admin_data,
-            plan_id=d["plan_id"],
-            billing_cycle=d["billing_cycle"],
-            employee_limit=d["employee_limit"],
-            start_as_trial=d["start_as_trial"],
-            activate_immediately=d["activate_immediately"],
-            performed_by=request.user,
-            request=request,
-        )
+        try:
+            result = TenantRegistrationService.register_customer(
+                company_data=company_data,
+                admin_data=admin_data,
+                plan_id=d["plan_id"],
+                billing_cycle=d["billing_cycle"],
+                employee_limit=d["employee_limit"],
+                start_as_trial=d["start_as_trial"],
+                activate_immediately=d["activate_immediately"],
+                performed_by=request.user,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            return Response(
+                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(
             {
                 "success": True,
-                "tenant": TenantSerializer(result["tenant"]).data,
+                "tenant": TenantSerializer(result["tenant"], context={"request": request}).data,
                 "admin_email": result["admin_user"].email,
             },
             status=status.HTTP_201_CREATED,
@@ -213,9 +222,74 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
         )
         return Response({"success": True, "tenant": TenantSerializer(tenant).data})
 
-    @action(detail=True, methods=["get"])
+    @action(detail=True, methods=["get", "post"])
     def users(self, request, pk=None):
         tenant = self.get_object()
+        if request.method == "POST":
+            from apps.accounts.models import AccountToken
+            from apps.notifications.services import NotificationService
+            from apps.permissions.models import Role, UserRole
+            from apps.permissions.services import seed_rbac_defaults
+
+            email = (request.data.get("email") or "").strip().lower()
+            first_name = (request.data.get("first_name") or "").strip()
+            last_name = (request.data.get("last_name") or "").strip()
+            password = request.data.get("password") or ""
+            role_code = request.data.get("role_code") or "COMPANY_ADMIN"
+
+            if not email or not first_name:
+                return Response(
+                    {"success": False, "error": {"message": "Email and first name are required."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            seed_rbac_defaults()
+            with transaction.atomic():
+                user = User.objects.filter(email__iexact=email).first()
+                if user and user.is_super_admin:
+                    return Response(
+                        {"success": False, "error": {"message": "Super Admin email cannot be added as a company user."}},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if not user:
+                    user = User.objects.create_user(
+                        email=email,
+                        password=password if password else None,
+                        first_name=first_name,
+                        last_name=last_name,
+                        is_super_admin=False,
+                        is_active=True,
+                        email_verified=bool(password),
+                        status=User.Status.ACTIVE if password else User.Status.PENDING,
+                    )
+                TenantMembership.objects.get_or_create(
+                    user=user, tenant=tenant, defaults={"is_default": True, "is_active": True}
+                )
+                role = Role.objects.filter(tenant=None, code=role_code).first()
+                if role:
+                    UserRole.objects.get_or_create(
+                        tenant=tenant, user=user, role=role, defaults={"assigned_by": request.user}
+                    )
+                if user.status == User.Status.PENDING:
+                    tok = AccountToken.objects.create(
+                        user=user,
+                        token_type=AccountToken.TokenType.ACTIVATION,
+                        expires_at=timezone.now() + timedelta(hours=48),
+                    )
+                    NotificationService.send_account_activation(
+                        user=user, token=str(tok.token), company_name=tenant.company_name, tenant_id=tenant.id
+                    )
+            AuditService.log(
+                action="COMPANY_ADMIN_ADDED",
+                module="Tenants",
+                user=request.user,
+                tenant=tenant,
+                request=request,
+                record_reference=user.email,
+                success=True,
+            )
+            return Response({"success": True, "email": user.email, "status": user.status}, status=201)
+
         memberships = TenantMembership.objects.select_related("user").filter(tenant=tenant)
         data = [
             {

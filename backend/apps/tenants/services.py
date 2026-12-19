@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -73,6 +74,10 @@ class TenantRegistrationService:
         admin_email = admin_data["email"].strip().lower()
         admin_password = admin_data.get("password")
         admin_user = User.objects.filter(email__iexact=admin_email).first()
+        if admin_user and admin_user.is_super_admin:
+            raise ValidationError(
+                "A SaaS Super Admin email cannot be used as a Company Admin. Please enter a separate customer email."
+            )
         if not admin_user:
             admin_user = User.objects.create_user(
                 email=admin_email,

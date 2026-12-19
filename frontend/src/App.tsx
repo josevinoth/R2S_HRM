@@ -33,6 +33,14 @@ import { EmployeeProfilePage } from "./pages/company/EmployeeProfilePage";
 import { OrganizationSetupPage } from "./pages/company/OrganizationSetupPage";
 import { OrgChartPage } from "./pages/company/OrgChartPage";
 import { EssPortalPage } from "./pages/company/EssPortalPage";
+import { AttendanceDashboardPage } from "./pages/company/AttendanceDashboardPage";
+import { ShiftsHolidaysPage } from "./pages/company/ShiftsHolidaysPage";
+import { LeaveManagementPage } from "./pages/company/LeaveManagementPage";
+import { PayrollDashboardPage } from "./pages/company/PayrollDashboardPage";
+import { EmployeeCompensationPage } from "./pages/company/EmployeeCompensationPage";
+import { StatutoryConfigPage } from "./pages/company/StatutoryConfigPage";
+import { StatutoryReportsPage } from "./pages/company/StatutoryReportsPage";
+import { MyPayslipsPage } from "./pages/company/MyPayslipsPage";
 
 export const App: React.FC = () => (
   <AuthProvider>
@@ -92,32 +100,20 @@ export const App: React.FC = () => (
           <Route path="employees/:id" element={<EmployeeProfilePage />} />
           <Route path="organization" element={<OrganizationSetupPage />} />
           <Route path="org-chart" element={<OrgChartPage />} />
+          <Route path="attendance" element={<AttendanceDashboardPage />} />
+          <Route path="shifts-holidays" element={<ShiftsHolidaysPage />} />
+          <Route path="leaves" element={<LeaveManagementPage />} />
+          <Route path="payroll" element={<PayrollDashboardPage />} />
+          <Route path="payroll/compensation" element={<EmployeeCompensationPage />} />
+          <Route path="payroll/statutory" element={<StatutoryConfigPage />} />
+          <Route path="payroll/reports" element={<StatutoryReportsPage />} />
+          <Route path="my-payslips" element={<MyPayslipsPage />} />
           <Route path="my-profile" element={<EssPortalPage />} />
           <Route path="profile" element={<CompanyProfilePage />} />
           <Route path="users" element={<CompanyUsersPage />} />
           <Route path="roles" element={<CompanyRolesPage />} />
           <Route path="subscription" element={<CompanySubscriptionPage />} />
           <Route path="settings" element={<AccountSettingsPage />} />
-          <Route
-            path="upcoming/attendance"
-            element={
-              <UpcomingModulePage
-                title="Attendance & Leave Management"
-                phase="Phase 3"
-                description="Shift scheduling, biometric/geo attendance, and leave workflows will be delivered in Phase 3."
-              />
-            }
-          />
-          <Route
-            path="upcoming/payroll"
-            element={
-              <UpcomingModulePage
-                title="Full Indian Payroll Engine"
-                phase="Phase 4"
-                description="PF, ESI, PT, TDS, LWF, payslips, and statutory reports will be delivered in Phase 4."
-              />
-            }
-          />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
