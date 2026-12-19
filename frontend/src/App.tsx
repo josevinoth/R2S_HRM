@@ -48,6 +48,9 @@ import { PerformancePage } from "./pages/company/PerformancePage";
 import { ExpensesPage } from "./pages/company/ExpensesPage";
 import { HRReportsPage } from "./pages/company/HRReportsPage";
 import { CompanySupportPage } from "./pages/company/CompanySupportPage";
+import { AssetsPage } from "./pages/company/AssetsPage";
+import { ExitOffboardingPage } from "./pages/company/ExitOffboardingPage";
+import { AnnouncementsPoliciesPage } from "./pages/company/AnnouncementsPoliciesPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -109,6 +112,9 @@ export const App: React.FC = () => (
           <Route path="recruitment" element={<RecruitmentPage />} />
           <Route path="performance" element={<PerformancePage />} />
           <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="assets" element={<AssetsPage />} />
+          <Route path="offboarding" element={<ExitOffboardingPage />} />
+          <Route path="announcements" element={<AnnouncementsPoliciesPage />} />
           <Route path="reports" element={<HRReportsPage />} />
           <Route path="support" element={<CompanySupportPage />} />
           <Route path="my-payslips" element={<MyPayslipsPage />} />

@@ -28,6 +28,9 @@ import {
   BarChart3,
   Sun,
   Moon,
+  Laptop,
+  UserMinus,
+  Megaphone,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -88,6 +91,9 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     { label: "Recruitment (ATS)", to: "/company/recruitment", icon: <Briefcase size={18} /> },
     { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} /> },
     { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} /> },
+    { label: "Assets & IT", to: "/company/assets", icon: <Laptop size={18} /> },
+    { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} /> },
+    { label: "Announcements", to: "/company/announcements", icon: <Megaphone size={18} /> },
     { label: "HR Analytics", to: "/company/reports", icon: <BarChart3 size={18} /> },
     { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
     { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },

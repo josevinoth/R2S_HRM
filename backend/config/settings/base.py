@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.leaves",
     "apps.payroll",
     "apps.operations",
+    "apps.enterprise",
 ]
 
 MIDDLEWARE = [
