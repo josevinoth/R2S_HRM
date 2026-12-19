@@ -296,8 +296,19 @@ class SaasSupportTicketViewSet(viewsets.ModelViewSet):
     search_fields = ["ticket_number", "subject", "tenant__company_name"]
 
     def get_queryset(self):
+        return SupportTicket.unscoped_objects.select_related("tenant", "created_by").all()
+
+    def list(self, request, *args, **kwargs):
         with platform_unscoped_context():
-            return SupportTicket.unscoped_objects.select_related("tenant", "created_by").all()
+            return super().list(request, *args, **kwargs)
+
+    def retrieve(self, request, *args, **kwargs):
+        with platform_unscoped_context():
+            return super().retrieve(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        with platform_unscoped_context():
+            return super().partial_update(request, *args, **kwargs)
 
     @action(detail=True, methods=["post"])
     def resolve(self, request, pk=None):

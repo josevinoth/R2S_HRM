@@ -23,6 +23,9 @@ import {
   Sliders,
   FileSpreadsheet,
   Wallet,
+  Briefcase,
+  Target,
+  BarChart3,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import r2sLogo from "../assets/r2s-wordmark.svg";
@@ -62,7 +65,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     { label: "User Management", to: "/saas/users", icon: <Users size={18} /> },
     { label: "System Health", to: "/saas/system-health", icon: <Activity size={18} /> },
     { label: "Audit Logs", to: "/saas/audit-logs", icon: <FileText size={18} /> },
-    { label: "Support Management", to: "/saas/support", icon: <HelpCircle size={18} />, upcoming: true },
+    { label: "Support Management", to: "/saas/support", icon: <HelpCircle size={18} /> },
     { label: "Platform Settings", to: "/saas/settings", icon: <Settings size={18} /> },
   ];
 
@@ -78,6 +81,11 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
     { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
     { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
+    { label: "Recruitment (ATS)", to: "/company/recruitment", icon: <Briefcase size={18} /> },
+    { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} /> },
+    { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} /> },
+    { label: "HR Analytics", to: "/company/reports", icon: <BarChart3 size={18} /> },
+    { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
     { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
     { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
     { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },

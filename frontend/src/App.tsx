@@ -20,6 +20,7 @@ import { SaasUsersPage } from "./pages/saas/SaasUsersPage";
 import { SystemHealthPage } from "./pages/saas/SystemHealthPage";
 import { AuditLogsPage } from "./pages/saas/AuditLogsPage";
 import { PlatformSettingsPage } from "./pages/saas/PlatformSettingsPage";
+import { SaasSupportPage } from "./pages/saas/SaasSupportPage";
 
 import { CompanyDashboardPage } from "./pages/company/CompanyDashboardPage";
 import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
@@ -41,6 +42,11 @@ import { EmployeeCompensationPage } from "./pages/company/EmployeeCompensationPa
 import { StatutoryConfigPage } from "./pages/company/StatutoryConfigPage";
 import { StatutoryReportsPage } from "./pages/company/StatutoryReportsPage";
 import { MyPayslipsPage } from "./pages/company/MyPayslipsPage";
+import { RecruitmentPage } from "./pages/company/RecruitmentPage";
+import { PerformancePage } from "./pages/company/PerformancePage";
+import { ExpensesPage } from "./pages/company/ExpensesPage";
+import { HRReportsPage } from "./pages/company/HRReportsPage";
+import { CompanySupportPage } from "./pages/company/CompanySupportPage";
 
 export const App: React.FC = () => (
   <AuthProvider>
@@ -73,16 +79,7 @@ export const App: React.FC = () => (
           <Route path="system-health" element={<SystemHealthPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
           <Route path="settings" element={<PlatformSettingsPage />} />
-          <Route
-            path="support"
-            element={
-              <UpcomingModulePage
-                title="Support Management"
-                phase="Phase 2"
-                description="Customer ticketing and SLA management will be available in an upcoming release."
-              />
-            }
-          />
+          <Route path="support" element={<SaasSupportPage />} />
         </Route>
 
         {/* Company Admin Portal */}
@@ -107,6 +104,11 @@ export const App: React.FC = () => (
           <Route path="payroll/compensation" element={<EmployeeCompensationPage />} />
           <Route path="payroll/statutory" element={<StatutoryConfigPage />} />
           <Route path="payroll/reports" element={<StatutoryReportsPage />} />
+          <Route path="recruitment" element={<RecruitmentPage />} />
+          <Route path="performance" element={<PerformancePage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="reports" element={<HRReportsPage />} />
+          <Route path="support" element={<CompanySupportPage />} />
           <Route path="my-payslips" element={<MyPayslipsPage />} />
           <Route path="my-profile" element={<EssPortalPage />} />
           <Route path="profile" element={<CompanyProfilePage />} />
