@@ -1,0 +1,70 @@
+from rest_framework.permissions import BasePermission
+
+from apps.permissions.services import user_has_permission
+
+
+class IsSuperAdmin(BasePermission):
+    """Allows access strictly to active SaaS Super Admin users."""
+
+    message = "SaaS Super Admin privileges are required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_active
+            and user.status == "Active"
+            and user.is_super_admin
+        )
+
+
+class IsTenantUser(BasePermission):
+    """Allows access strictly to authenticated users with a verified active tenant."""
+
+    message = "Active tenant membership is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        tenant = getattr(request, "tenant", None)
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_active
+            and user.status == "Active"
+            and not user.is_super_admin
+            and tenant is not None
+            and tenant.status == "Active"
+        )
+
+
+class HasTenantPermission(BasePermission):
+    """
+    Checks granular RBAC permission for the authenticated user within request.tenant.
+    Views can set `required_permission = "manage_users"` or
+    `permission_map = {"GET": "view_employee", "POST": "add_employee", ...}`.
+    """
+
+    message = "You do not have permission to perform this action."
+
+    def has_permission(self, request, view):
+        if not IsTenantUser().has_permission(request, view):
+            return False
+
+        perm_code = getattr(view, "required_permission", None)
+        perm_map = getattr(view, "permission_map", None)
+        if perm_map and request.method in perm_map:
+            perm_code = perm_map[request.method]
+
+        if not perm_code:
+            return True
+
+        return user_has_permission(request.user, request.tenant, perm_code)
+
+    def has_object_permission(self, request, view, obj):
+        tenant = getattr(request, "tenant", None)
+        if tenant is None:
+            return False
+        if hasattr(obj, "tenant_id") and obj.tenant_id != tenant.id:
+            return False
+        return True

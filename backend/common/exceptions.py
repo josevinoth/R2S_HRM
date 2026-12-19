@@ -1,0 +1,35 @@
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import exception_handler
+
+
+def custom_exception_handler(exc, context):
+    response = exception_handler(exc, context)
+    if response is not None:
+        detail = response.data
+        message = "Request failed."
+        if isinstance(detail, dict):
+            if "detail" in detail:
+                message = str(detail["detail"])
+            else:
+                message = "Validation error."
+        elif isinstance(detail, list) and detail:
+            message = str(detail[0])
+
+        response.data = {
+            "success": False,
+            "error": {
+                "status_code": response.status_code,
+                "message": message,
+                "details": detail,
+            },
+        }
+        return response
+
+    return response
+
+
+class TenantIsolationError(Exception):
+    """Raised when a tenant-scoped operation is attempted without a valid tenant context."""
+
+    status_code = status.HTTP_403_FORBIDDEN

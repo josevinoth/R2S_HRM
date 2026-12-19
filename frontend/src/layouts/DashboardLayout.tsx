@@ -1,0 +1,158 @@
+import React, { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  Activity,
+  Building2,
+  CreditCard,
+  FileText,
+  HelpCircle,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Receipt,
+  Settings,
+  Shield,
+  Users,
+  Layers,
+  Clock,
+} from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: React.ReactNode;
+  upcoming?: boolean;
+}
+
+export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ mode }) => {
+  const { user, tenant, logout } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const superAdminNav: NavItem[] = [
+    { label: "Dashboard", to: "/saas/dashboard", icon: <LayoutDashboard size={18} /> },
+    { label: "Customer Companies", to: "/saas/customers", icon: <Building2 size={18} /> },
+    { label: "Subscription Plans", to: "/saas/plans", icon: <Layers size={18} /> },
+    { label: "Subscriptions", to: "/saas/subscriptions", icon: <CreditCard size={18} /> },
+    { label: "Billing", to: "/saas/billing", icon: <Receipt size={18} /> },
+    { label: "User Management", to: "/saas/users", icon: <Users size={18} /> },
+    { label: "System Health", to: "/saas/system-health", icon: <Activity size={18} /> },
+    { label: "Audit Logs", to: "/saas/audit-logs", icon: <FileText size={18} /> },
+    { label: "Support Management", to: "/saas/support", icon: <HelpCircle size={18} />, upcoming: true },
+    { label: "Platform Settings", to: "/saas/settings", icon: <Settings size={18} /> },
+  ];
+
+  const companyNav: NavItem[] = [
+    { label: "Dashboard", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
+    { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} /> },
+    { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
+    { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
+    { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
+    { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },
+    { label: "User Management", to: "/company/users", icon: <Users size={18} /> },
+    { label: "Role Management", to: "/company/roles", icon: <Shield size={18} /> },
+    { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
+    { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
+    { label: "Attendance & Leave (Phase 3)", to: "/company/upcoming/attendance", icon: <Clock size={18} />, upcoming: true },
+    { label: "Indian Payroll (Phase 4)", to: "/company/upcoming/payroll", icon: <Clock size={18} />, upcoming: true },
+  ];
+
+  const navItems = mode === "superadmin" ? superAdminNav : companyNav;
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  return (
+    <div className="r2s-shell">
+      {sidebarOpen && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-lg-none"
+          style={{ zIndex: 1040 }}
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <aside className={`r2s-sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="r2s-sidebar-brand">
+          <div className="r2s-brand-badge">R2S</div>
+          <div>
+            <div className="fw-bold text-white lh-sm">R2S HRMS Cloud</div>
+            <div className="small text-secondary" style={{ fontSize: "0.75rem" }}>
+              {mode === "superadmin" ? "SaaS Control Plane" : tenant?.company_name || "Company Portal"}
+            </div>
+          </div>
+        </div>
+
+        <nav className="py-3 flex-grow-1 overflow-auto">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
+            >
+              {item.icon}
+              <span className="flex-grow-1 text-truncate">{item.label}</span>
+              {item.upcoming && (
+                <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
+                  Soon
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-3 border-top border-secondary border-opacity-25">
+          <button
+            onClick={handleLogout}
+            className="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
+          >
+            <LogOut size={16} />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      <div className="r2s-main">
+        <header className="r2s-topbar">
+          <div className="d-flex align-items-center gap-3">
+            <button
+              className="btn btn-light btn-sm d-lg-none"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Toggle Menu"
+            >
+              <Menu size={20} />
+            </button>
+            <span className="fw-semibold text-secondary small d-none d-sm-inline">
+              {mode === "superadmin"
+                ? "Platform Administration"
+                : `${tenant?.company_name || "Company"} (${tenant?.tenant_code || ""})`}
+            </span>
+          </div>
+
+          <div className="d-flex align-items-center gap-3">
+            <div className="text-end d-none sm-block d-sm-block">
+              <div className="small fw-semibold text-dark">{user?.full_name}</div>
+              <div className="text-muted" style={{ fontSize: "0.75rem" }}>
+                {user?.email}
+              </div>
+            </div>
+            <div
+              className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center"
+              style={{ width: 36, height: 36 }}
+            >
+              {user?.first_name?.[0]?.toUpperCase() || "U"}
+            </div>
+          </div>
+        </header>
+
+        <main className="r2s-content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,128 @@
+:root {
+  --r2s-navy: #0f172a;
+  --r2s-navy-light: #1e293b;
+  --r2s-blue: #2563eb;
+  --r2s-blue-hover: #1d4ed8;
+  --r2s-bg: #f8fafc;
+  --r2s-border: #e2e8f0;
+  --r2s-text: #0f172a;
+  --r2s-muted: #64748b;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--r2s-bg);
+  color: var(--r2s-text);
+  margin: 0;
+}
+
+.r2s-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.r2s-sidebar {
+  width: 260px;
+  background-color: var(--r2s-navy);
+  color: #cbd5e1;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease;
+}
+
+.r2s-sidebar-brand {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.r2s-brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  color: #fff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+.r2s-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1.25rem;
+  margin: 0.15rem 0.75rem;
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.r2s-nav-link:hover {
+  background-color: var(--r2s-navy-light);
+  color: #fff;
+}
+
+.r2s-nav-link.active {
+  background-color: var(--r2s-blue);
+  color: #fff;
+}
+
+.r2s-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.r2s-topbar {
+  height: 64px;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--r2s-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+}
+
+.r2s-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.r2s-card {
+  background: #ffffff;
+  border: 1px solid var(--r2s-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.r2s-stat-card {
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--r2s-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+@media (max-width: 991.98px) {
+  .r2s-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1045;
+    transform: translateX(-100%);
+  }
+  .r2s-sidebar.open {
+    transform: translateX(0);
+  }
+}

@@ -1,0 +1,124 @@
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import api from "../../services/api";
+import { TenantInfo } from "../../types";
+import { StatusBadge } from "../../components/StatusBadge";
+
+export const CustomerDetailsPage: React.FC = () => {
+  const { id } = useParams();
+  const [tenant, setTenant] = useState<TenantInfo | null>(null);
+  const [users, setUsers] = useState<any[]>([]);
+  const [activity, setActivity] = useState<any[]>([]);
+  const [tab, setTab] = useState<"info" | "subscription" | "users" | "modules" | "activity">("info");
+
+  useEffect(() => {
+    api.get(`/saas/tenants/${id}/`).then((res) => setTenant(res.data));
+    api.get(`/saas/tenants/${id}/users/`).then((res) => setUsers(res.data.results || []));
+    api.get(`/saas/tenants/${id}/activity/`).then((res) => setActivity(res.data.results || []));
+  }, [id]);
+
+  if (!tenant) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>;
+
+  return (
+    <div>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h4 className="fw-bold mb-1">{tenant.company_name}</h4>
+          <span className="text-muted small me-2">{tenant.tenant_code}</span>
+          <StatusBadge status={tenant.status} />
+        </div>
+      </div>
+
+      <ul className="nav nav-tabs mb-3">
+        {[
+          { key: "info", label: "Company Information" },
+          { key: "subscription", label: "Subscription" },
+          { key: "users", label: "Users" },
+          { key: "modules", label: "Enabled Modules" },
+          { key: "activity", label: "Activity History" },
+        ].map((t) => (
+          <li className="nav-item" key={t.key}>
+            <button
+              className={`nav-link ${tab === t.key ? "active fw-semibold" : ""}`}
+              onClick={() => setTab(t.key as any)}
+            >
+              {t.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="r2s-card p-4">
+        {tab === "info" && (
+          <div className="row g-3 small">
+            <div className="col-md-6"><strong>Legal Name:</strong> {tenant.legal_company_name || "—"}</div>
+            <div className="col-md-6"><strong>Email:</strong> {tenant.company_email}</div>
+            <div className="col-md-6"><strong>Phone:</strong> {tenant.company_phone || "—"}</div>
+            <div className="col-md-6"><strong>Location:</strong> {[tenant.city, tenant.state, tenant.country].filter(Boolean).join(", ")}</div>
+            <div className="col-md-6"><strong>Timezone:</strong> {tenant.timezone}</div>
+            <div className="col-md-6"><strong>Currency:</strong> {tenant.currency}</div>
+            <div className="col-md-6"><strong>Employee Limit:</strong> {tenant.employee_limit}</div>
+            <div className="col-md-6"><strong>Registered Employees:</strong> {tenant.employee_count ?? 0}</div>
+          </div>
+        )}
+
+        {tab === "subscription" && (
+          tenant.active_subscription ? (
+            <div className="row g-3 small">
+              <div className="col-md-4"><strong>Plan:</strong> {tenant.active_subscription.plan_name}</div>
+              <div className="col-md-4"><strong>Cycle:</strong> {tenant.active_subscription.billing_cycle}</div>
+              <div className="col-md-4"><strong>Status:</strong> <StatusBadge status={tenant.active_subscription.subscription_status} /></div>
+              <div className="col-md-4"><strong>Monthly Amount:</strong> ₹{tenant.active_subscription.monthly_amount}</div>
+              <div className="col-md-4"><strong>Annual Amount:</strong> ₹{tenant.active_subscription.annual_amount}</div>
+              <div className="col-md-4"><strong>End Date:</strong> {tenant.active_subscription.end_date}</div>
+            </div>
+          ) : <div className="text-muted small">No active subscription.</div>
+        )}
+
+        {tab === "users" && (
+          <table className="table table-sm mb-0">
+            <thead className="table-light">
+              <tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.full_name}</td>
+                  <td>{u.email}</td>
+                  <td>{(u.roles || []).join(", ")}</td>
+                  <td><StatusBadge status={u.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {tab === "modules" && (
+          <div className="d-flex flex-wrap gap-2">
+            {(tenant.active_subscription?.enabled_modules || []).map((m) => (
+              <span key={m} className="badge bg-primary-subtle text-primary px-3 py-2">{m}</span>
+            ))}
+          </div>
+        )}
+
+        {tab === "activity" && (
+          <table className="table table-sm mb-0">
+            <thead className="table-light">
+              <tr><th>Action</th><th>Module</th><th>User</th><th>Timestamp</th></tr>
+            </thead>
+            <tbody>
+              {activity.map((a) => (
+                <tr key={a.id}>
+                  <td className="small fw-medium">{a.action}</td>
+                  <td className="small">{a.module}</td>
+                  <td className="small">{a.user_email}</td>
+                  <td className="small text-muted">{new Date(a.timestamp).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+};
