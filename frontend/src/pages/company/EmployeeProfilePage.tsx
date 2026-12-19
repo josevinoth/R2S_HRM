@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Pencil, X } from "lucide-react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+import { PhoneInput } from "../../components/PhoneInput";
 
 export const EmployeeProfilePage: React.FC = () => {
   const { id } = useParams();
@@ -332,7 +333,7 @@ export const EmployeeProfilePage: React.FC = () => {
               <form onSubmit={handleSaveSection} className="row g-3">
                 <div className="col-md-4">
                   <label className="form-label small fw-medium">Phone</label>
-                  <input className="form-control form-control-sm" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+                  <PhoneInput size="sm" value={editForm.phone} onChange={(val) => setEditForm({ ...editForm, phone: val })} />
                 </div>
                 <div className="col-md-4">
                   <label className="form-label small fw-medium">Personal Email</label>
@@ -366,7 +367,7 @@ export const EmployeeProfilePage: React.FC = () => {
                 </div>
                 <div className="col-md-4">
                   <label className="form-label small fw-medium">Emergency Phone</label>
-                  <input className="form-control form-control-sm" value={editForm.emergency_contact_phone} onChange={(e) => setEditForm({ ...editForm, emergency_contact_phone: e.target.value })} />
+                  <PhoneInput size="sm" value={editForm.emergency_contact_phone} onChange={(val) => setEditForm({ ...editForm, emergency_contact_phone: val })} />
                 </div>
                 <div className="col-md-4">
                   <label className="form-label small fw-medium">Relation</label>

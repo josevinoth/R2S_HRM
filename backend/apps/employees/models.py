@@ -113,6 +113,10 @@ class Employee(TenantScopedModel):
     employment_type = models.CharField(
         max_length=20, choices=EmploymentType.choices, default=EmploymentType.FULL_TIME
     )
+    biometric_enabled = models.BooleanField(
+        default=False,
+        help_text="When False, employee enters working hours via Timesheets instead of biometric devices.",
+    )
     employment_status = models.CharField(
         max_length=20, choices=EmploymentStatus.choices, default=EmploymentStatus.ONBOARDING, db_index=True
     )

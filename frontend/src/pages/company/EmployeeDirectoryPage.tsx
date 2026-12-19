@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Search, Upload, UserCheck, UserPlus, Users, Clock } from "lucide-react";
+import { Download, Plus, Search, Upload, UserCheck, UserPlus, Users, Clock } from "lucide-react";
 import api from "../../services/api";
 import { StatCard } from "../../components/StatCard";
 import { StatusBadge } from "../../components/StatusBadge";
+import { PhoneInput } from "../../components/PhoneInput";
 
 export const EmployeeDirectoryPage: React.FC = () => {
   const [employees, setEmployees] = useState<any[]>([]);
@@ -14,10 +15,13 @@ export const EmployeeDirectoryPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const CSV_TEMPLATE =
+    "employee_code,first_name,last_name,email,phone,department_code,designation_code,employment_type,employment_status,date_of_joining\n" +
+    "EMP-101,Aarav,Sharma,aarav@company.com,+91 9876543210,,,Full-Time,Onboarding,2026-12-20\n";
+
   const [showImport, setShowImport] = useState(false);
-  const [csvText, setCsvText] = useState(
-    "employee_code,first_name,last_name,email,employment_type,employment_status,date_of_joining\nEMP-101,Aarav,Sharma,aarav@company.com,Full-Time,Onboarding,2026-12-20"
-  );
+  const [csvText, setCsvText] = useState(CSV_TEMPLATE.trim());
+  const [uploadedFileName, setUploadedFileName] = useState("");
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -90,13 +94,47 @@ export const EmployeeDirectoryPage: React.FC = () => {
     }
   };
 
+  const downloadCsvTemplate = () => {
+    const blob = new Blob([CSV_TEMPLATE], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "r2s_employee_import_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleOpenBulkImport = () => {
+    const next = !showImport;
+    setShowImport(next);
+    if (next) {
+      downloadCsvTemplate();
+    }
+  };
+
+  const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadedFileName(file.name);
+    const text = await file.text();
+    setCsvText(text.replace(/^\uFEFF/, ""));
+  };
+
   const handleBulkImport = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setMsg("");
     try {
       const res = await api.post("/company/hr/employees/bulk-import/", { csv_content: csvText });
+      const errList: string[] = res.data.errors || [];
       setMsg(`Imported ${res.data.created} employee(s) successfully.`);
-      setShowImport(false);
+      if (errList.length > 0) {
+        setError(errList.join(" | "));
+      } else {
+        setShowImport(false);
+      }
       loadData();
     } catch (err: any) {
       setError(err.response?.data?.error?.message || "Bulk import failed.");
@@ -111,7 +149,7 @@ export const EmployeeDirectoryPage: React.FC = () => {
           <p className="text-muted small mb-0">Manage workforce profiles, onboarding, and lifecycle</p>
         </div>
         <div className="d-flex gap-2">
-          <button onClick={() => setShowImport(!showImport)} className="btn btn-outline-primary d-flex align-items-center gap-2">
+          <button onClick={handleOpenBulkImport} className="btn btn-outline-primary d-flex align-items-center gap-2">
             <Upload size={16} /> Bulk CSV Import
           </button>
           <button onClick={() => setShowAdd(!showAdd)} className="btn btn-primary d-flex align-items-center gap-2">
@@ -204,7 +242,7 @@ export const EmployeeDirectoryPage: React.FC = () => {
             </div>
             <div className="col-md-3">
               <label className="form-label small fw-medium">Phone</label>
-              <input className="form-control" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <PhoneInput value={form.phone} onChange={(val) => setForm({ ...form, phone: val })} />
             </div>
           </div>
           <div className="mt-3 d-flex gap-2">
@@ -216,8 +254,29 @@ export const EmployeeDirectoryPage: React.FC = () => {
 
       {showImport && (
         <form onSubmit={handleBulkImport} className="r2s-card p-4 mb-4">
-          <h6 className="fw-bold mb-2">Bulk CSV Employee Import</h6>
-          <p className="text-muted small">Paste CSV rows with header: employee_code,first_name,last_name,email,employment_type,employment_status,date_of_joining</p>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <h6 className="fw-bold mb-1">Bulk CSV Employee Import</h6>
+              <p className="text-muted small mb-0">
+                Template downloaded automatically (<code>r2s_employee_import_template.csv</code>). Upload your filled <code>.csv</code> file or edit rows below.
+              </p>
+            </div>
+            <button type="button" onClick={downloadCsvTemplate} className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+              <Download size={14} /> Download CSV Template
+            </button>
+          </div>
+          <div className="my-3">
+            <label className="form-label small fw-medium mb-1">Upload Filled .csv File</label>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="form-control form-control-sm"
+              onChange={handleCsvFileUpload}
+            />
+            {uploadedFileName && (
+              <div className="text-success small mt-1">Loaded file: <strong>{uploadedFileName}</strong></div>
+            )}
+          </div>
           <textarea className="form-control font-monospace small mb-3" rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)} />
           <div className="d-flex gap-2">
             <button type="submit" className="btn btn-primary">Run Import</button>

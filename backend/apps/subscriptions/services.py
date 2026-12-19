@@ -98,6 +98,37 @@ class SubscriptionService:
         return sub
 
     @staticmethod
+    @transaction.atomic
+    def change_plan(
+        *,
+        tenant,
+        plan: SubscriptionPlan,
+        billing_cycle: str = Subscription.BillingCycle.MONTHLY,
+        employee_count: int = None,
+        start_as_trial: bool = False,
+    ) -> Subscription:
+        Subscription.objects.filter(
+            tenant=tenant,
+            subscription_status__in=[Subscription.Status.ACTIVE, Subscription.Status.TRIAL],
+        ).update(subscription_status=Subscription.Status.CANCELLED)
+
+        target_count = int(employee_count) if employee_count else (tenant.employee_limit or plan.minimum_employee_count)
+        effective_limit = max(target_count, plan.minimum_employee_count)
+        if tenant.employee_limit != effective_limit:
+            tenant.employee_limit = effective_limit
+            tenant.save(update_fields=["employee_limit", "updated_at"])
+
+        new_sub = SubscriptionService.create_subscription(
+            tenant=tenant,
+            plan=plan,
+            billing_cycle=billing_cycle,
+            employee_count=effective_limit,
+            start_as_trial=start_as_trial,
+        )
+        SubscriptionService.generate_invoice(new_sub)
+        return new_sub
+
+    @staticmethod
     def check_and_expire_subscription(subscription: Subscription, as_of_date: date = None) -> Subscription:
         check_date = as_of_date or timezone.now().date()
         if subscription.subscription_status in (

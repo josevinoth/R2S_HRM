@@ -51,6 +51,10 @@ import { CompanySupportPage } from "./pages/company/CompanySupportPage";
 import { AssetsPage } from "./pages/company/AssetsPage";
 import { ExitOffboardingPage } from "./pages/company/ExitOffboardingPage";
 import { AnnouncementsPoliciesPage } from "./pages/company/AnnouncementsPoliciesPage";
+import { ShiftRosterPage } from "./pages/company/ShiftRosterPage";
+import { TimesheetsPage } from "./pages/company/TimesheetsPage";
+import { TrainingLmsPage } from "./pages/company/TrainingLmsPage";
+import { HRLettersPage } from "./pages/company/HRLettersPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -103,7 +107,9 @@ export const App: React.FC = () => (
           <Route path="organization" element={<ProtectedRoute requiredModule="CORE_HR"><OrganizationSetupPage /></ProtectedRoute>} />
           <Route path="org-chart" element={<ProtectedRoute requiredModule="CORE_HR"><OrgChartPage /></ProtectedRoute>} />
           <Route path="attendance" element={<ProtectedRoute requiredModule="ATTENDANCE"><AttendanceDashboardPage /></ProtectedRoute>} />
+          <Route path="timesheets" element={<ProtectedRoute requiredModule="ATTENDANCE"><TimesheetsPage /></ProtectedRoute>} />
           <Route path="shifts-holidays" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftsHolidaysPage /></ProtectedRoute>} />
+          <Route path="shift-roster" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftRosterPage /></ProtectedRoute>} />
           <Route path="leaves" element={<ProtectedRoute requiredModule="LEAVE"><LeaveManagementPage /></ProtectedRoute>} />
           <Route path="payroll" element={<ProtectedRoute requiredModule="PAYROLL"><PayrollDashboardPage /></ProtectedRoute>} />
           <Route path="payroll/compensation" element={<ProtectedRoute requiredModule="PAYROLL"><EmployeeCompensationPage /></ProtectedRoute>} />
@@ -114,7 +120,9 @@ export const App: React.FC = () => (
           <Route path="expenses" element={<ProtectedRoute requiredModule="EXPENSES"><ExpensesPage /></ProtectedRoute>} />
           <Route path="assets" element={<ProtectedRoute requiredModule="ASSETS"><AssetsPage /></ProtectedRoute>} />
           <Route path="offboarding" element={<ProtectedRoute requiredModule="OFFBOARDING"><ExitOffboardingPage /></ProtectedRoute>} />
+          <Route path="training" element={<ProtectedRoute requiredModule="LEARNING"><TrainingLmsPage /></ProtectedRoute>} />
           <Route path="announcements" element={<ProtectedRoute requiredModule="CORE_HR"><AnnouncementsPoliciesPage /></ProtectedRoute>} />
+          <Route path="hr-letters" element={<ProtectedRoute requiredModule="CORE_HR"><HRLettersPage /></ProtectedRoute>} />
           <Route path="reports" element={<ProtectedRoute requiredModule="REPORTS"><HRReportsPage /></ProtectedRoute>} />
           <Route path="support" element={<CompanySupportPage />} />
           <Route path="my-payslips" element={<ProtectedRoute requiredModule="PAYROLL"><MyPayslipsPage /></ProtectedRoute>} />

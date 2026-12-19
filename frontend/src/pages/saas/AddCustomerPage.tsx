@@ -4,13 +4,14 @@ import { useForm } from "react-hook-form";
 import api from "../../services/api";
 import { SubscriptionPlan } from "../../types";
 import { LogoUploader } from "../../components/LogoUploader";
+import { PhoneInput } from "../../components/PhoneInput";
 
 export const AddCustomerPage: React.FC = () => {
   const navigate = useNavigate();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [error, setError] = useState("");
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm({
+  const { register, handleSubmit, setValue, watch, formState: { isSubmitting } } = useForm({
     defaultValues: {
       company_name: "",
       legal_company_name: "",
@@ -84,7 +85,7 @@ export const AddCustomerPage: React.FC = () => {
           </div>
           <div className="col-md-6">
             <label className="form-label small fw-medium">Phone</label>
-            <input className="form-control" {...register("company_phone")} />
+            <PhoneInput value={watch("company_phone") || ""} onChange={(val) => setValue("company_phone", val)} />
           </div>
           <div className="col-md-4">
             <label className="form-label small fw-medium">City</label>

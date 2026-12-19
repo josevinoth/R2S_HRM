@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../services/api";
 import { LogoUploader } from "../../components/LogoUploader";
+import { PhoneInput } from "../../components/PhoneInput";
 
 export const CompanyProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<any>(null);
@@ -18,7 +19,7 @@ export const CompanyProfilePage: React.FC = () => {
     setSaved(false);
     const fd = new FormData();
     [
-      "company_name", "legal_company_name", "timezone", "currency",
+      "company_name", "legal_company_name", "company_phone", "timezone", "currency",
       "financial_year_start", "registered_address",
     ].forEach((k) => {
       if (profile[k] !== undefined && profile[k] !== null) fd.append(k, profile[k]);
@@ -42,13 +43,17 @@ export const CompanyProfilePage: React.FC = () => {
 
       <form onSubmit={handleSave} className="r2s-card p-4 mb-4">
         <div className="row g-3">
-          <div className="col-md-6">
+          <div className="col-md-4">
             <label className="form-label small fw-medium">Company Name</label>
             <input className="form-control" value={profile.company_name} onChange={(e) => setProfile({ ...profile, company_name: e.target.value })} />
           </div>
-          <div className="col-md-6">
+          <div className="col-md-4">
             <label className="form-label small fw-medium">Legal Company Name</label>
             <input className="form-control" value={profile.legal_company_name || ""} onChange={(e) => setProfile({ ...profile, legal_company_name: e.target.value })} />
+          </div>
+          <div className="col-md-4">
+            <label className="form-label small fw-medium">Company Phone</label>
+            <PhoneInput value={profile.company_phone || ""} onChange={(val) => setProfile({ ...profile, company_phone: val })} />
           </div>
           <div className="col-md-4">
             <label className="form-label small fw-medium">Timezone</label>

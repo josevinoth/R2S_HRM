@@ -69,7 +69,7 @@ class Command(BaseCommand):
                 "enabled_modules": [
                     "CORE_HR", "ATTENDANCE", "LEAVE", "PAYROLL", "DOCUMENTS",
                     "RECRUITMENT", "PERFORMANCE", "EXPENSES", "REPORTS",
-                    "ASSETS", "OFFBOARDING",
+                    "ASSETS", "OFFBOARDING", "LEARNING",
                 ],
                 "storage_limit": 102400,
                 "support_level": "Dedicated Account Manager & 24x7 SLA",

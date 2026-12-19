@@ -14,7 +14,8 @@ from apps.accounts.models import TenantMembership, User, UserSession
 from apps.audit.models import AuditLog
 from apps.audit.services import AuditService
 from apps.core.models import EmployeeRecord
-from apps.subscriptions.models import Invoice, Subscription
+from apps.subscriptions.models import Invoice, Subscription, SubscriptionPlan
+from apps.subscriptions.services import SubscriptionService
 from apps.tenants.models import PlatformConfiguration, Tenant
 from apps.tenants.serializers import (
     CustomerRegistrationSerializer,
@@ -220,6 +221,49 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
             record_reference=tenant.tenant_code,
             success=True,
         )
+        return Response({"success": True, "tenant": TenantSerializer(tenant).data})
+
+    @action(detail=True, methods=["post"], url_path="change-plan")
+    def change_plan(self, request, pk=None):
+        tenant = self.get_object()
+        plan_id = request.data.get("subscription_plan_id")
+        billing_cycle = request.data.get("billing_cycle", Subscription.BillingCycle.MONTHLY)
+        employee_limit = request.data.get("employee_limit")
+
+        plan = SubscriptionPlan.objects.filter(pk=plan_id, is_active=True).first()
+        if not plan:
+            return Response(
+                {"success": False, "error": {"message": "Selected subscription plan was not found or is inactive."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if billing_cycle not in (Subscription.BillingCycle.MONTHLY, Subscription.BillingCycle.ANNUAL):
+            return Response(
+                {"success": False, "error": {"message": "billing_cycle must be Monthly or Annual."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        sub = SubscriptionService.change_plan(
+            tenant=tenant,
+            plan=plan,
+            billing_cycle=billing_cycle,
+            employee_count=int(employee_limit) if employee_limit else None,
+            start_as_trial=False,
+        )
+        AuditService.log(
+            action="SUBSCRIPTION_PLAN_CHANGED",
+            module="Subscriptions",
+            user=request.user,
+            tenant=tenant,
+            request=request,
+            record_reference=f"{tenant.tenant_code}:{plan.plan_code}",
+            success=True,
+            details={
+                "plan_code": plan.plan_code,
+                "billing_cycle": billing_cycle,
+                "employee_limit": sub.billing_employee_count,
+            },
+        )
+        tenant.refresh_from_db()
         return Response({"success": True, "tenant": TenantSerializer(tenant).data})
 
     @action(detail=True, methods=["get", "post"])

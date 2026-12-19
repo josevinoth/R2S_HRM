@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+import { PhoneInput } from "../../components/PhoneInput";
 
 export const EssPortalPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -54,7 +55,7 @@ export const EssPortalPage: React.FC = () => {
             <h6 className="fw-bold mb-3">My Contact Details</h6>
             <div className="mb-3">
               <label className="form-label small fw-medium">Phone</label>
-              <input className="form-control" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <PhoneInput value={phone} onChange={setPhone} />
             </div>
             <div className="mb-3">
               <label className="form-label small fw-medium">Current Address</label>

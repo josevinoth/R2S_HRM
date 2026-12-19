@@ -7,22 +7,55 @@ import { StatusBadge } from "../../components/StatusBadge";
 export const CustomerDetailsPage: React.FC = () => {
   const { id } = useParams();
   const [tenant, setTenant] = useState<TenantInfo | null>(null);
+  const [plans, setPlans] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [activity, setActivity] = useState<any[]>([]);
   const [tab, setTab] = useState<"info" | "subscription" | "users" | "modules" | "activity">("info");
   const [newUser, setNewUser] = useState({ first_name: "", last_name: "", email: "", password: "" });
   const [userMsg, setUserMsg] = useState("");
   const [userErr, setUserErr] = useState("");
+  const [planForm, setPlanForm] = useState({ subscription_plan_id: "", billing_cycle: "Monthly", employee_limit: "" });
+  const [subMsg, setSubMsg] = useState("");
+  const [subErr, setSubErr] = useState("");
 
   const loadUsers = () => {
     api.get(`/saas/tenants/${id}/users/`).then((res) => setUsers(res.data.results || []));
   };
 
+  const loadTenant = () => {
+    api.get(`/saas/tenants/${id}/`).then((res) => {
+      setTenant(res.data);
+      setPlanForm((prev) => ({
+        ...prev,
+        employee_limit: String(res.data.employee_limit || 50),
+      }));
+    });
+  };
+
   useEffect(() => {
-    api.get(`/saas/tenants/${id}/`).then((res) => setTenant(res.data));
+    loadTenant();
     loadUsers();
+    api.get("/saas/plans/").then((res) => setPlans(res.data.results || []));
     api.get(`/saas/tenants/${id}/activity/`).then((res) => setActivity(res.data.results || []));
   }, [id]);
+
+  const handleChangePlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubMsg("");
+    setSubErr("");
+    try {
+      const res = await api.post(`/saas/tenants/${id}/change-plan/`, {
+        subscription_plan_id: Number(planForm.subscription_plan_id),
+        billing_cycle: planForm.billing_cycle,
+        employee_limit: planForm.employee_limit ? Number(planForm.employee_limit) : undefined,
+      });
+      setTenant(res.data.tenant);
+      setSubMsg(`Subscription updated to ${res.data.tenant.active_subscription?.plan_name}.`);
+      api.get(`/saas/tenants/${id}/activity/`).then((r) => setActivity(r.data.results || []));
+    } catch (err: any) {
+      setSubErr(err.response?.data?.error?.message || "Failed to update subscription plan.");
+    }
+  };
 
   const handleAddCompanyAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,16 +130,65 @@ export const CustomerDetailsPage: React.FC = () => {
         )}
 
         {tab === "subscription" && (
-          tenant.active_subscription ? (
-            <div className="row g-3 small">
-              <div className="col-md-4"><strong>Plan:</strong> {tenant.active_subscription.plan_name}</div>
-              <div className="col-md-4"><strong>Cycle:</strong> {tenant.active_subscription.billing_cycle}</div>
-              <div className="col-md-4"><strong>Status:</strong> <StatusBadge status={tenant.active_subscription.subscription_status} /></div>
-              <div className="col-md-4"><strong>Monthly Amount:</strong> ₹{tenant.active_subscription.monthly_amount}</div>
-              <div className="col-md-4"><strong>Annual Amount:</strong> ₹{tenant.active_subscription.annual_amount}</div>
-              <div className="col-md-4"><strong>End Date:</strong> {tenant.active_subscription.end_date}</div>
-            </div>
-          ) : <div className="text-muted small">No active subscription.</div>
+          <div>
+            {subMsg && <div className="alert alert-success py-2 small">{subMsg}</div>}
+            {subErr && <div className="alert alert-danger py-2 small">{subErr}</div>}
+
+            {tenant.active_subscription ? (
+              <div className="row g-3 small mb-4 pb-3 border-bottom">
+                <div className="col-md-4"><strong>Plan:</strong> {tenant.active_subscription.plan_name}</div>
+                <div className="col-md-4"><strong>Cycle:</strong> {tenant.active_subscription.billing_cycle}</div>
+                <div className="col-md-4"><strong>Status:</strong> <StatusBadge status={tenant.active_subscription.subscription_status} /></div>
+                <div className="col-md-4"><strong>Monthly Amount:</strong> ₹{tenant.active_subscription.monthly_amount}</div>
+                <div className="col-md-4"><strong>Annual Amount:</strong> ₹{tenant.active_subscription.annual_amount}</div>
+                <div className="col-md-4"><strong>End Date:</strong> {tenant.active_subscription.end_date}</div>
+              </div>
+            ) : <div className="text-muted small mb-3">No active subscription.</div>}
+
+            <h6 className="fw-bold mb-2">Upgrade / Switch Subscription Plan</h6>
+            <form onSubmit={handleChangePlan} className="row g-2 align-items-end">
+              <div className="col-md-4">
+                <label className="form-label small mb-1">Target Plan</label>
+                <select
+                  className="form-select form-select-sm"
+                  required
+                  value={planForm.subscription_plan_id}
+                  onChange={(e) => setPlanForm({ ...planForm, subscription_plan_id: e.target.value })}
+                >
+                  <option value="">Select Plan...</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.plan_name} (₹{p.monthly_price_per_employee}/emp/mo)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small mb-1">Billing Cycle</label>
+                <select
+                  className="form-select form-select-sm"
+                  value={planForm.billing_cycle}
+                  onChange={(e) => setPlanForm({ ...planForm, billing_cycle: e.target.value })}
+                >
+                  <option value="Monthly">Monthly</option>
+                  <option value="Annual">Annual</option>
+                </select>
+              </div>
+              <div className="col-md-3">
+                <label className="form-label small mb-1">Employee Capacity</label>
+                <input
+                  type="number"
+                  min={1}
+                  className="form-control form-control-sm"
+                  value={planForm.employee_limit}
+                  onChange={(e) => setPlanForm({ ...planForm, employee_limit: e.target.value })}
+                />
+              </div>
+              <div className="col-md-2">
+                <button type="submit" className="btn btn-sm btn-primary w-100">Apply Plan</button>
+              </div>
+            </form>
+          </div>
         )}
 
         {tab === "users" && (

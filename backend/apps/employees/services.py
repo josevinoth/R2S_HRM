@@ -181,7 +181,7 @@ class EmployeeService:
     @staticmethod
     @transaction.atomic
     def bulk_import_csv(*, tenant, csv_text: str, performed_by=None, request=None) -> dict:
-        reader = csv.DictReader(io.StringIO(csv_text.strip()))
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff").strip()))
         rows = list(reader)
         if not rows:
             raise ValidationError("CSV file is empty.")
@@ -218,6 +218,7 @@ class EmployeeService:
                     "first_name": first,
                     "last_name": last,
                     "email": email,
+                    "phone": (row.get("phone") or "").strip(),
                     "department": dept,
                     "designation": desig,
                     "employment_type": (row.get("employment_type") or Employee.EmploymentType.FULL_TIME).strip(),

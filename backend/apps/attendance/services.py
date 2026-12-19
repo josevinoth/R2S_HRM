@@ -10,6 +10,8 @@ from apps.attendance.models import (
     AttendanceRegularization,
     EmployeeShiftAssignment,
     Shift,
+    Timesheet,
+    TimesheetEntry,
 )
 from apps.audit.services import AuditService
 
@@ -196,3 +198,195 @@ class AttendanceService:
             success=True,
         )
         return reg
+
+
+class TimesheetService:
+    @staticmethod
+    def ensure_non_biometric(employee):
+        if getattr(employee, "biometric_enabled", False):
+            raise ValidationError(
+                "Biometric attendance is enabled for this employee. Manual timesheet entry is disabled."
+            )
+
+    @staticmethod
+    def recalculate_totals(timesheet: Timesheet) -> Timesheet:
+        entries = list(TimesheetEntry.objects.filter(timesheet=timesheet))
+        total = sum((e.hours_worked for e in entries), Decimal("0.00")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        billable = sum((e.hours_worked for e in entries if e.is_billable), Decimal("0.00")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        timesheet.total_hours = total
+        timesheet.billable_hours = billable
+        timesheet.save(update_fields=["total_hours", "billable_hours", "updated_at"])
+        return timesheet
+
+    @staticmethod
+    @transaction.atomic
+    def get_or_create_timesheet(*, tenant, employee, week_start_date, notes: str = "") -> Timesheet:
+        TimesheetService.ensure_non_biometric(employee)
+        week_end = week_start_date + timedelta(days=6)
+        ts, created = Timesheet.objects.get_or_create(
+            tenant=tenant,
+            employee=employee,
+            week_start_date=week_start_date,
+            defaults={"week_end_date": week_end, "notes": notes},
+        )
+        return ts
+
+    @staticmethod
+    @transaction.atomic
+    def add_entry(
+        *,
+        tenant,
+        timesheet: Timesheet,
+        work_date,
+        project_name: str,
+        task_description: str,
+        hours_worked: Decimal,
+        start_time=None,
+        end_time=None,
+        is_billable: bool = True,
+    ) -> TimesheetEntry:
+        TimesheetService.ensure_non_biometric(timesheet.employee)
+        if timesheet.status not in (Timesheet.Status.DRAFT, Timesheet.Status.REJECTED):
+            raise ValidationError("Only Draft or Rejected timesheets can be modified.")
+        if work_date < timesheet.week_start_date or work_date > timesheet.week_end_date:
+            raise ValidationError("Work date must fall within the selected timesheet week.")
+        if hours_worked <= Decimal("0.00") or hours_worked > Decimal("24.00"):
+            raise ValidationError("Hours worked must be between 0.01 and 24.00.")
+
+        existing_day_hours = sum(
+            (e.hours_worked for e in TimesheetEntry.objects.filter(timesheet=timesheet, work_date=work_date)),
+            Decimal("0.00"),
+        )
+        if existing_day_hours + hours_worked > Decimal("24.00"):
+            raise ValidationError("Total logged hours for a single day cannot exceed 24.00.")
+
+        if timesheet.status == Timesheet.Status.REJECTED:
+            timesheet.status = Timesheet.Status.DRAFT
+            timesheet.save(update_fields=["status", "updated_at"])
+
+        entry = TimesheetEntry.objects.create(
+            tenant=tenant,
+            timesheet=timesheet,
+            work_date=work_date,
+            project_name=project_name or "General Work",
+            task_description=task_description,
+            start_time=start_time,
+            end_time=end_time,
+            hours_worked=hours_worked,
+            is_billable=is_billable,
+        )
+        TimesheetService.recalculate_totals(timesheet)
+        return entry
+
+    @staticmethod
+    @transaction.atomic
+    def remove_entry(*, timesheet: Timesheet, entry_id: int):
+        if timesheet.status not in (Timesheet.Status.DRAFT, Timesheet.Status.REJECTED):
+            raise ValidationError("Only Draft or Rejected timesheets can be modified.")
+        deleted, _ = TimesheetEntry.objects.filter(timesheet=timesheet, pk=entry_id).delete()
+        if not deleted:
+            raise ValidationError("Timesheet entry not found.")
+        TimesheetService.recalculate_totals(timesheet)
+
+    @staticmethod
+    @transaction.atomic
+    def submit_timesheet(*, tenant, timesheet: Timesheet, performed_by=None, request=None) -> Timesheet:
+        TimesheetService.ensure_non_biometric(timesheet.employee)
+        if timesheet.status not in (Timesheet.Status.DRAFT, Timesheet.Status.REJECTED):
+            raise ValidationError("Only Draft or Rejected timesheets can be submitted.")
+        if not timesheet.entries.exists():
+            raise ValidationError("Add at least one working-hour entry before submitting.")
+
+        TimesheetService.recalculate_totals(timesheet)
+        timesheet.status = Timesheet.Status.SUBMITTED
+        timesheet.submitted_at = timezone.now()
+        timesheet.save(update_fields=["status", "submitted_at", "updated_at"])
+        AuditService.log(
+            action="TIMESHEET_SUBMITTED",
+            module="Attendance",
+            user=performed_by,
+            tenant=tenant,
+            request=request,
+            record_reference=f"{timesheet.employee.employee_code}:{timesheet.week_start_date}",
+            success=True,
+            details={"total_hours": str(timesheet.total_hours)},
+        )
+        return timesheet
+
+    @staticmethod
+    @transaction.atomic
+    def review_timesheet(
+        *,
+        tenant,
+        timesheet: Timesheet,
+        reviewer,
+        approve: bool,
+        remarks: str = "",
+        request=None,
+    ) -> Timesheet:
+        if timesheet.status != Timesheet.Status.SUBMITTED:
+            raise ValidationError("Only Submitted timesheets can be reviewed.")
+
+        timesheet.status = Timesheet.Status.APPROVED if approve else Timesheet.Status.REJECTED
+        timesheet.reviewed_by = reviewer
+        timesheet.reviewed_at = timezone.now()
+        timesheet.review_remarks = remarks
+        timesheet.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_remarks", "updated_at"])
+
+        if approve:
+            daily_hours = {}
+            daily_bounds = {}
+            for entry in TimesheetEntry.objects.filter(timesheet=timesheet):
+                daily_hours[entry.work_date] = (
+                    daily_hours.get(entry.work_date, Decimal("0.00")) + entry.hours_worked
+                )
+                if entry.start_time and entry.end_time:
+                    bounds = daily_bounds.setdefault(entry.work_date, [entry.start_time, entry.end_time])
+                    if entry.start_time < bounds[0]:
+                        bounds[0] = entry.start_time
+                    if entry.end_time > bounds[1]:
+                        bounds[1] = entry.end_time
+
+            tz = timezone.get_current_timezone()
+            for work_date, total_day in daily_hours.items():
+                shift = AttendanceService.get_employee_shift(tenant, timesheet.employee, work_date)
+                full_hours = shift.full_day_hours if shift else Decimal("8.00")
+                status_val = (
+                    AttendanceLog.Status.PRESENT
+                    if total_day >= full_hours
+                    else AttendanceLog.Status.HALF_DAY
+                )
+                bounds = daily_bounds.get(work_date)
+                chk_in = timezone.make_aware(datetime.combine(work_date, bounds[0]), tz) if bounds else None
+                chk_out = timezone.make_aware(datetime.combine(work_date, bounds[1]), tz) if bounds else None
+                AttendanceLog.objects.update_or_create(
+                    tenant=tenant,
+                    employee=timesheet.employee,
+                    attendance_date=work_date,
+                    defaults={
+                        "shift": shift,
+                        "check_in": chk_in,
+                        "check_out": chk_out,
+                        "work_hours": total_day.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                        "status": status_val,
+                        "is_late": False,
+                        "late_minutes": 0,
+                        "source": AttendanceLog.Source.TIMESHEET,
+                        "remarks": f"Timesheet approved ({total_day}h)",
+                    },
+                )
+
+        AuditService.log(
+            action="TIMESHEET_" + ("APPROVED" if approve else "REJECTED"),
+            module="Attendance",
+            user=reviewer,
+            tenant=tenant,
+            request=request,
+            record_reference=f"{timesheet.employee.employee_code}:{timesheet.week_start_date}",
+            success=True,
+        )
+        return timesheet

@@ -6,7 +6,7 @@ import { StatusBadge } from "../../components/StatusBadge";
 const MODULE_GROUPS = [
   { group: "Core & Time", modules: ["CORE_HR", "ATTENDANCE", "LEAVE", "DOCUMENTS"] },
   { group: "Payroll & Finance", modules: ["PAYROLL", "EXPENSES"] },
-  { group: "Talent & Enterprise", modules: ["RECRUITMENT", "PERFORMANCE", "ASSETS", "OFFBOARDING", "REPORTS"] },
+  { group: "Talent & Enterprise", modules: ["RECRUITMENT", "PERFORMANCE", "ASSETS", "OFFBOARDING", "LEARNING", "REPORTS"] },
 ];
 
 export const SubscriptionPlansPage: React.FC = () => {

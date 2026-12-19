@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+import { PhoneInput } from "../../components/PhoneInput";
 
 const STAGES = ["Applied", "Screening", "Interview", "Offered", "Hired", "Rejected"];
 
@@ -8,7 +9,7 @@ export const RecruitmentPage: React.FC = () => {
   const [jobs, setJobs] = useState<any[]>([]);
   const [candidates, setCandidates] = useState<any[]>([]);
   const [jobForm, setJobForm] = useState({ title: "", code: "", location: "Mumbai", openings_count: 1 });
-  const [candForm, setCandForm] = useState({ job_posting: "", full_name: "", email: "", experience_years: "3.0" });
+  const [candForm, setCandForm] = useState({ job_posting: "", full_name: "", email: "", phone: "", experience_years: "3.0" });
 
   const load = () => {
     api.get("/company/ops/jobs/").then((res) => {
@@ -33,7 +34,7 @@ export const RecruitmentPage: React.FC = () => {
   const addCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     await api.post("/company/ops/candidates/", { ...candForm, job_posting: Number(candForm.job_posting) });
-    setCandForm({ ...candForm, full_name: "", email: "" });
+    setCandForm({ ...candForm, full_name: "", email: "", phone: "" });
     load();
   };
 
@@ -85,6 +86,7 @@ export const RecruitmentPage: React.FC = () => {
               </div>
               <div className="col-6"><input className="form-control form-control-sm" placeholder="Candidate Name *" required value={candForm.full_name} onChange={(e) => setCandForm({ ...candForm, full_name: e.target.value })} /></div>
               <div className="col-6"><input type="email" className="form-control form-control-sm" placeholder="Email *" required value={candForm.email} onChange={(e) => setCandForm({ ...candForm, email: e.target.value })} /></div>
+              <div className="col-6"><PhoneInput size="sm" value={candForm.phone} onChange={(val) => setCandForm({ ...candForm, phone: val })} /></div>
               <div className="col-3"><input type="number" step="0.5" className="form-control form-control-sm" placeholder="Exp (yrs)" value={candForm.experience_years} onChange={(e) => setCandForm({ ...candForm, experience_years: e.target.value })} /></div>
               <div className="col-3"><button type="submit" disabled={!jobs.length} className="btn btn-sm btn-primary w-100">Add</button></div>
             </form>
@@ -99,7 +101,7 @@ export const RecruitmentPage: React.FC = () => {
           <tbody>
             {candidates.map((c) => (
               <tr key={c.id}>
-                <td><div className="small fw-semibold">{c.full_name}</div><div className="text-muted" style={{ fontSize: "0.72rem" }}>{c.email}</div></td>
+                <td><div className="small fw-semibold">{c.full_name}</div><div className="text-muted" style={{ fontSize: "0.72rem" }}>{c.email}{c.phone ? ` · ${c.phone}` : ""}</div></td>
                 <td className="small">{c.job_title}</td>
                 <td className="small">{c.experience_years}y</td>
                 <td><StatusBadge status={c.stage === "Hired" ? "Active" : c.stage === "Rejected" ? "Suspended" : "Trial"} /></td>

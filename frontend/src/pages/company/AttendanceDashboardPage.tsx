@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Clock, LogIn, LogOut, CheckCircle, AlertTriangle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Clock, LogIn, LogOut, CheckCircle, AlertTriangle, FileClock } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
@@ -84,8 +85,15 @@ export const AttendanceDashboardPage: React.FC = () => {
 
   return (
     <div>
-      <h4 className="fw-bold mb-1">Attendance &amp; Time Tracking</h4>
-      <p className="text-muted small mb-4">Daily punch-in/out, shift tracking, and attendance regularization</p>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h4 className="fw-bold mb-1">Attendance &amp; Time Tracking</h4>
+          <p className="text-muted small mb-0">Daily punch-in/out, shift tracking, and attendance regularization</p>
+        </div>
+        <Link to="/company/timesheets" className="btn btn-sm btn-outline-primary d-flex align-items-center gap-2">
+          <FileClock size={15} /> Log Timesheet Hours (Non-Biometric)
+        </Link>
+      </div>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
       {err && <div className="alert alert-danger py-2 small">{err}</div>}

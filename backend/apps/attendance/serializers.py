@@ -5,6 +5,8 @@ from apps.attendance.models import (
     EmployeeShiftAssignment,
     Holiday,
     Shift,
+    Timesheet,
+    TimesheetEntry,
 )
 
 
@@ -64,3 +66,34 @@ class AttendanceRegularizationSerializer(serializers.ModelSerializer):
             "reviewed_by", "reviewed_at", "review_remarks", "created_at",
         ]
         read_only_fields = ["id", "status", "reviewed_by", "reviewed_at", "review_remarks", "created_at"]
+
+
+class TimesheetEntrySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TimesheetEntry
+        fields = [
+            "id", "timesheet", "work_date", "project_name", "task_description",
+            "start_time", "end_time", "hours_worked", "is_billable", "created_at",
+        ]
+        read_only_fields = ["id", "timesheet", "created_at"]
+
+
+class TimesheetSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+    biometric_enabled = serializers.BooleanField(source="employee.biometric_enabled", read_only=True)
+    reviewed_by_email = serializers.CharField(source="reviewed_by.email", read_only=True, default=None)
+    entries = TimesheetEntrySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Timesheet
+        fields = [
+            "id", "employee", "employee_code", "employee_name", "biometric_enabled",
+            "week_start_date", "week_end_date", "status", "total_hours", "billable_hours",
+            "notes", "submitted_at", "reviewed_by_email", "reviewed_at", "review_remarks",
+            "entries", "created_at",
+        ]
+        read_only_fields = [
+            "id", "week_end_date", "status", "total_hours", "billable_hours",
+            "submitted_at", "reviewed_by_email", "reviewed_at", "review_remarks", "created_at",
+        ]

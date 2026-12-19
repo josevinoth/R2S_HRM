@@ -80,6 +80,7 @@ class AttendanceLog(TenantScopedModel):
         WEB = "Web", "Web Punch"
         MOBILE = "Mobile", "Mobile Punch"
         BIOMETRIC = "Biometric", "Biometric"
+        TIMESHEET = "Timesheet", "Timesheet"
         REGULARIZED = "Regularized", "Regularized"
 
     employee = models.ForeignKey(
@@ -133,3 +134,58 @@ class AttendanceRegularization(TenantScopedModel):
     class Meta:
         db_table = "att_regularizations"
         ordering = ["-created_at"]
+
+
+class Timesheet(TenantScopedModel):
+    class Status(models.TextChoices):
+        DRAFT = "Draft", "Draft"
+        SUBMITTED = "Submitted", "Submitted"
+        APPROVED = "Approved", "Approved"
+        REJECTED = "Rejected", "Rejected"
+
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.CASCADE, related_name="timesheets"
+    )
+    week_start_date = models.DateField(db_index=True)
+    week_end_date = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    total_hours = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.00"))
+    billable_hours = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.00"))
+    notes = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_timesheets"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_remarks = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "att_timesheets"
+        ordering = ["-week_start_date", "employee__employee_code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "employee", "week_start_date"],
+                name="uq_att_timesheet_tenant_emp_week",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.employee.employee_code} ({self.week_start_date} - {self.week_end_date})"
+
+
+class TimesheetEntry(TenantScopedModel):
+    timesheet = models.ForeignKey(
+        Timesheet, on_delete=models.CASCADE, related_name="entries"
+    )
+    work_date = models.DateField(db_index=True)
+    project_name = models.CharField(max_length=150, default="General Work")
+    task_description = models.CharField(max_length=255)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    hours_worked = models.DecimalField(max_digits=5, decimal_places=2)
+    is_billable = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "att_timesheet_entries"
+        ordering = ["work_date", "id"]
+        indexes = [models.Index(fields=["tenant", "timesheet", "work_date"])]

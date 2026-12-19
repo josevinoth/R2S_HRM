@@ -31,6 +31,8 @@ import {
   Laptop,
   UserMinus,
   Megaphone,
+  GraduationCap,
+  FileClock,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -107,6 +109,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
         { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
         { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} /> },
+        { label: "HR Letters", to: "/company/hr-letters", icon: <FileText size={18} /> },
         { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
       ],
     },
@@ -115,7 +118,9 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       moduleCode: "ATTENDANCE",
       items: [
         { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
+        { label: "Timesheets", to: "/company/timesheets", icon: <FileClock size={18} /> },
         { label: "Shifts & Holidays", to: "/company/shifts-holidays", icon: <CalendarClock size={18} /> },
+        { label: "Shift Roster", to: "/company/shift-roster", icon: <CalendarDays size={18} /> },
       ],
     },
     {
@@ -169,6 +174,13 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       moduleCode: "OFFBOARDING",
       items: [
         { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} /> },
+      ],
+    },
+    {
+      title: "Learning (LMS)",
+      moduleCode: "LEARNING",
+      items: [
+        { label: "Training & Certs", to: "/company/training", icon: <GraduationCap size={18} /> },
       ],
     },
     {
