@@ -14,11 +14,16 @@ from apps.leaves.serializers import (
 )
 from apps.leaves.services import LeaveService
 from common.permissions import HasTenantPermission, IsTenantUser
+from common.referential_integrity import ProtectedDeleteMixin
 
 
-class LeaveTypeViewSet(viewsets.ModelViewSet):
+class LeaveTypeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = LeaveTypeSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("requests", "leave request(s)"),
+        ("balances", "leave balance(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_leave",
@@ -32,6 +37,13 @@ class LeaveTypeViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
+
+    def perform_update(self, serializer):
+        lt = serializer.save()
+        current_year = timezone.now().year
+        LeaveBalance.objects.filter(
+            tenant=self.request.tenant, leave_type=lt, year=current_year
+        ).update(allocated=lt.annual_quota)
 
 
 class LeaveBalanceViewSet(viewsets.ReadOnlyModelViewSet):

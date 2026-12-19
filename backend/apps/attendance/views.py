@@ -22,11 +22,16 @@ from apps.attendance.serializers import (
 from apps.attendance.services import AttendanceService
 from apps.employees.models import Employee
 from common.permissions import HasTenantPermission, IsTenantUser
+from common.referential_integrity import ProtectedDeleteMixin
 
 
-class ShiftViewSet(viewsets.ModelViewSet):
+class ShiftViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = ShiftSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("assignments", "employee shift assignment(s)"),
+        ("attendancelog_set", "attendance log(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_attendance",

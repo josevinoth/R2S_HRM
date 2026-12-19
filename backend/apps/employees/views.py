@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import parsers, status, viewsets
 from rest_framework.decorators import action
@@ -6,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit.services import AuditService
+from apps.core.models import EmployeeRecord
 from apps.employees.models import (
     Department,
     Designation,
@@ -25,11 +27,18 @@ from apps.employees.serializers import (
 )
 from apps.employees.services import EmployeeService
 from common.permissions import HasTenantPermission, IsTenantUser
+from common.referential_integrity import ProtectedDeleteMixin
 
 
-class DepartmentViewSet(viewsets.ModelViewSet):
+class DepartmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = DepartmentSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("employees", "employee(s)"),
+        ("sub_departments", "sub-department(s)"),
+        ("designations", "designation(s)"),
+        ("job_postings", "job posting(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_company_settings",
@@ -46,10 +55,33 @@ class DepartmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
 
+    @transaction.atomic
+    def perform_update(self, serializer):
+        dept = serializer.save()
+        emp_codes = list(dept.employees.values_list("employee_code", flat=True))
+        if emp_codes:
+            EmployeeRecord.objects.filter(tenant=self.request.tenant, employee_code__in=emp_codes).update(
+                department=dept.name
+            )
+        AuditService.log(
+            action="DEPARTMENT_UPDATED",
+            module="Organization",
+            user=self.request.user,
+            tenant=self.request.tenant,
+            request=self.request,
+            record_reference=dept.code,
+            success=True,
+            details={"name": dept.name, "downstream_employees_synced": len(emp_codes)},
+        )
 
-class DesignationViewSet(viewsets.ModelViewSet):
+
+class DesignationViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = DesignationSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("employees", "employee(s)"),
+        ("job_postings", "job posting(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_company_settings",
@@ -66,9 +98,36 @@ class DesignationViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
 
+    @transaction.atomic
+    def perform_update(self, serializer):
+        desig = serializer.save()
+        emp_codes = list(desig.employees.values_list("employee_code", flat=True))
+        if emp_codes:
+            EmployeeRecord.objects.filter(tenant=self.request.tenant, employee_code__in=emp_codes).update(
+                designation=desig.title
+            )
+        AuditService.log(
+            action="DESIGNATION_UPDATED",
+            module="Organization",
+            user=self.request.user,
+            tenant=self.request.tenant,
+            request=self.request,
+            record_reference=desig.code,
+            success=True,
+            details={"title": desig.title, "downstream_employees_synced": len(emp_codes)},
+        )
 
-class EmployeeViewSet(viewsets.ModelViewSet):
+
+class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("direct_reports", "direct report(s)"),
+        ("headed_departments", "headed department(s)"),
+        ("payslips", "payslip(s)"),
+        ("leave_requests", "leave request(s)"),
+        ("att_logs", "attendance log(s)"),
+        ("expense_claims", "expense claim(s)"),
+    ]
     permission_map = {
         "GET": "view_employee",
         "POST": "add_employee",
@@ -111,8 +170,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @transaction.atomic
     def perform_update(self, serializer):
         emp = serializer.save()
+        if emp.user_id:
+            user = emp.user
+            user.first_name = emp.first_name
+            user.last_name = emp.last_name
+            user.phone = emp.phone
+            user.save(update_fields=["first_name", "last_name", "phone", "updated_at"])
+        EmployeeRecord.objects.filter(
+            tenant=self.request.tenant, employee_code=emp.employee_code
+        ).update(
+            first_name=emp.first_name,
+            last_name=emp.last_name,
+            email=emp.email,
+            department=emp.department.name if emp.department else "",
+            designation=emp.designation.title if emp.designation else "",
+        )
         AuditService.log(
             action="EMPLOYEE_UPDATED",
             module="Employees",

@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 
@@ -49,8 +50,9 @@ import { HRReportsPage } from "./pages/company/HRReportsPage";
 import { CompanySupportPage } from "./pages/company/CompanySupportPage";
 
 export const App: React.FC = () => (
-  <AuthProvider>
-    <BrowserRouter>
+  <ThemeProvider>
+    <AuthProvider>
+      <BrowserRouter>
       <Routes>
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
@@ -121,7 +123,8 @@ export const App: React.FC = () => (
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
-  </AuthProvider>
+    </AuthProvider>
+  </ThemeProvider>
 );
 
 export default App;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { Pencil, X } from "lucide-react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
 
@@ -10,27 +11,132 @@ export const EmployeeProfilePage: React.FC = () => {
   const [docs, setDocs] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [tab, setTab] = useState<"overview" | "personal" | "statutory" | "onboarding" | "documents">("overview");
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [designations, setDesignations] = useState<any[]>([]);
+  const [managers, setManagers] = useState<any[]>([]);
+
+  const [editingTab, setEditingTab] = useState<"overview" | "personal" | "statutory" | null>(null);
+  const [editForm, setEditForm] = useState<any>({});
+
   const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
   const [docTitle, setDocTitle] = useState("");
   const [docCategory, setDocCategory] = useState("Identity");
   const [docFile, setDocFile] = useState<File | null>(null);
 
   const load = useCallback(async () => {
-    const [eRes, tRes, dRes, lRes] = await Promise.all([
+    const [eRes, tRes, dRes, lRes, deptRes, desigRes, empListRes] = await Promise.all([
       api.get(`/company/hr/employees/${id}/`),
       api.get(`/company/hr/employees/${id}/onboarding/`),
       api.get("/company/hr/documents/", { params: { employee: id } }),
       api.get(`/company/hr/employees/${id}/lifecycle/`),
+      api.get("/company/hr/departments/"),
+      api.get("/company/hr/designations/"),
+      api.get("/company/hr/employees/"),
     ]);
-    setEmp(eRes.data);
+    const e = eRes.data;
+    setEmp(e);
+    setEditForm({
+      first_name: e.first_name || "",
+      middle_name: e.middle_name || "",
+      last_name: e.last_name || "",
+      email: e.email || "",
+      department: e.department ? String(e.department) : "",
+      designation: e.designation ? String(e.designation) : "",
+      reporting_manager: e.reporting_manager ? String(e.reporting_manager) : "",
+      employment_type: e.employment_type || "Full-Time",
+      employment_status: e.employment_status || "Active",
+      date_of_joining: e.date_of_joining || "",
+      confirmation_date: e.confirmation_date || "",
+      phone: e.phone || "",
+      personal_email: e.personal_email || "",
+      date_of_birth: e.date_of_birth || "",
+      gender: e.gender || "",
+      marital_status: e.marital_status || "",
+      blood_group: e.blood_group || "",
+      current_address: e.current_address || "",
+      permanent_address: e.permanent_address || "",
+      city: e.city || "",
+      state: e.state || "",
+      pincode: e.pincode || "",
+      emergency_contact_name: e.emergency_contact_name || "",
+      emergency_contact_phone: e.emergency_contact_phone || "",
+      emergency_contact_relation: e.emergency_contact_relation || "",
+      pan_number: "",
+      uan_number: e.uan_number || "",
+      esic_number: e.esic_number || "",
+      bank_name: e.bank_name || "",
+      bank_account_number: "",
+      ifsc_code: e.ifsc_code || "",
+    });
     setTasks(tRes.data.results || []);
     setDocs(dRes.data.results || []);
     setEvents(lRes.data.results || []);
+    setDepartments(deptRes.data.results || []);
+    setDesignations(desigRes.data.results || []);
+    setManagers((empListRes.data.results || []).filter((m: any) => String(m.id) !== String(id)));
   }, [id]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleSaveSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg("");
+    setErr("");
+    try {
+      let payload: any = {};
+      if (editingTab === "overview") {
+        payload = {
+          first_name: editForm.first_name,
+          middle_name: editForm.middle_name,
+          last_name: editForm.last_name,
+          email: editForm.email,
+          department: editForm.department ? Number(editForm.department) : null,
+          designation: editForm.designation ? Number(editForm.designation) : null,
+          reporting_manager: editForm.reporting_manager ? Number(editForm.reporting_manager) : null,
+          employment_type: editForm.employment_type,
+          employment_status: editForm.employment_status,
+          date_of_joining: editForm.date_of_joining || null,
+          confirmation_date: editForm.confirmation_date || null,
+        };
+      } else if (editingTab === "personal") {
+        payload = {
+          phone: editForm.phone,
+          personal_email: editForm.personal_email,
+          date_of_birth: editForm.date_of_birth || null,
+          gender: editForm.gender,
+          marital_status: editForm.marital_status,
+          blood_group: editForm.blood_group,
+          current_address: editForm.current_address,
+          permanent_address: editForm.permanent_address,
+          city: editForm.city,
+          state: editForm.state,
+          pincode: editForm.pincode,
+          emergency_contact_name: editForm.emergency_contact_name,
+          emergency_contact_phone: editForm.emergency_contact_phone,
+          emergency_contact_relation: editForm.emergency_contact_relation,
+        };
+      } else if (editingTab === "statutory") {
+        payload = {
+          uan_number: editForm.uan_number,
+          esic_number: editForm.esic_number,
+          bank_name: editForm.bank_name,
+          ifsc_code: editForm.ifsc_code,
+        };
+        if (editForm.pan_number.trim()) payload.pan_number = editForm.pan_number.trim().toUpperCase();
+        if (editForm.bank_account_number.trim()) payload.bank_account_number = editForm.bank_account_number.trim();
+      }
+
+      await api.patch(`/company/hr/employees/${id}/`, payload);
+      setEditingTab(null);
+      setMsg("Employee details updated and synced successfully.");
+      load();
+    } catch (error: any) {
+      setErr(error.response?.data?.error?.message || "Failed to update employee details.");
+    }
+  };
 
   const toggleTask = async (taskId: number, current: boolean) => {
     await api.patch(`/company/hr/employees/${id}/onboarding/${taskId}/`, { is_completed: !current });
@@ -92,6 +198,7 @@ export const EmployeeProfilePage: React.FC = () => {
       </div>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
+      {err && <div className="alert alert-danger py-2 small">{err}</div>}
 
       <ul className="nav nav-tabs mb-3">
         {[
@@ -102,7 +209,10 @@ export const EmployeeProfilePage: React.FC = () => {
           { key: "documents", label: "Documents & Lifecycle" },
         ].map((t) => (
           <li className="nav-item" key={t.key}>
-            <button className={`nav-link ${tab === t.key ? "active fw-semibold" : ""}`} onClick={() => setTab(t.key as any)}>
+            <button
+              className={`nav-link ${tab === t.key ? "active fw-semibold" : ""}`}
+              onClick={() => { setTab(t.key as any); setEditingTab(null); }}
+            >
               {t.label}
             </button>
           </li>
@@ -111,38 +221,244 @@ export const EmployeeProfilePage: React.FC = () => {
 
       <div className="r2s-card p-4">
         {tab === "overview" && (
-          <div className="row g-3 small">
-            <div className="col-md-4"><strong>Work Email:</strong> {emp.email}</div>
-            <div className="col-md-4"><strong>Department:</strong> {emp.department_name || "—"}</div>
-            <div className="col-md-4"><strong>Designation:</strong> {emp.designation_title || "—"}</div>
-            <div className="col-md-4"><strong>Reporting Manager:</strong> {emp.manager_name || "—"}</div>
-            <div className="col-md-4"><strong>Employment Type:</strong> {emp.employment_type}</div>
-            <div className="col-md-4"><strong>Date of Joining:</strong> {emp.date_of_joining || "—"}</div>
-            <div className="col-md-4"><strong>Confirmation Date:</strong> {emp.confirmation_date || "—"}</div>
-            <div className="col-md-4"><strong>ESS Login Enabled:</strong> {emp.has_ess_account ? "Yes" : "No"}</div>
+          <div>
+            <div className="d-flex justify-content-end mb-3">
+              <button
+                onClick={() => setEditingTab(editingTab === "overview" ? null : "overview")}
+                className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+              >
+                {editingTab === "overview" ? <><X size={14} /> Cancel</> : <><Pencil size={14} /> Edit Employment Details</>}
+              </button>
+            </div>
+            {editingTab === "overview" ? (
+              <form onSubmit={handleSaveSection} className="row g-3">
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">First Name *</label>
+                  <input className="form-control form-control-sm" required value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} />
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Middle Name</label>
+                  <input className="form-control form-control-sm" value={editForm.middle_name} onChange={(e) => setEditForm({ ...editForm, middle_name: e.target.value })} />
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Last Name *</label>
+                  <input className="form-control form-control-sm" required value={editForm.last_name} onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })} />
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Work Email *</label>
+                  <input type="email" className="form-control form-control-sm" required value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Department</label>
+                  <select className="form-select form-select-sm" value={editForm.department} onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}>
+                    <option value="">None (Delinked)</option>
+                    {departments.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
+                  </select>
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Designation</label>
+                  <select className="form-select form-select-sm" value={editForm.designation} onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })}>
+                    <option value="">None (Delinked)</option>
+                    {designations.map((d) => <option key={d.id} value={d.id}>{d.title} ({d.code})</option>)}
+                  </select>
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Reporting Manager</label>
+                  <select className="form-select form-select-sm" value={editForm.reporting_manager} onChange={(e) => setEditForm({ ...editForm, reporting_manager: e.target.value })}>
+                    <option value="">None</option>
+                    {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name} ({m.employee_code})</option>)}
+                  </select>
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Employment Type</label>
+                  <select className="form-select form-select-sm" value={editForm.employment_type} onChange={(e) => setEditForm({ ...editForm, employment_type: e.target.value })}>
+                    <option value="Full-Time">Full-Time</option>
+                    <option value="Part-Time">Part-Time</option>
+                    <option value="Contract">Contract</option>
+                    <option value="Intern">Intern</option>
+                    <option value="Consultant">Consultant</option>
+                  </select>
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Employment Status</label>
+                  <select className="form-select form-select-sm" value={editForm.employment_status} onChange={(e) => setEditForm({ ...editForm, employment_status: e.target.value })}>
+                    <option value="Draft">Draft</option>
+                    <option value="Onboarding">Onboarding</option>
+                    <option value="Probation">Probation</option>
+                    <option value="Active">Active</option>
+                    <option value="Notice Period">Notice Period</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Terminated">Terminated</option>
+                  </select>
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Date of Joining</label>
+                  <input type="date" className="form-control form-control-sm" value={editForm.date_of_joining} onChange={(e) => setEditForm({ ...editForm, date_of_joining: e.target.value })} />
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label small fw-medium">Confirmation Date</label>
+                  <input type="date" className="form-control form-control-sm" value={editForm.confirmation_date} onChange={(e) => setEditForm({ ...editForm, confirmation_date: e.target.value })} />
+                </div>
+                <div className="col-12">
+                  <button type="submit" className="btn btn-sm btn-primary px-4">Save Employment Details</button>
+                </div>
+              </form>
+            ) : (
+              <div className="row g-3 small">
+                <div className="col-md-4"><strong>Work Email:</strong> {emp.email}</div>
+                <div className="col-md-4"><strong>Department:</strong> {emp.department_name || "—"}</div>
+                <div className="col-md-4"><strong>Designation:</strong> {emp.designation_title || "—"}</div>
+                <div className="col-md-4"><strong>Reporting Manager:</strong> {emp.manager_name || "—"}</div>
+                <div className="col-md-4"><strong>Employment Type:</strong> {emp.employment_type}</div>
+                <div className="col-md-4"><strong>Date of Joining:</strong> {emp.date_of_joining || "—"}</div>
+                <div className="col-md-4"><strong>Confirmation Date:</strong> {emp.confirmation_date || "—"}</div>
+                <div className="col-md-4"><strong>ESS Login Enabled:</strong> {emp.has_ess_account ? "Yes" : "No"}</div>
+              </div>
+            )}
           </div>
         )}
 
         {tab === "personal" && (
-          <div className="row g-3 small">
-            <div className="col-md-4"><strong>Phone:</strong> {emp.phone || "—"}</div>
-            <div className="col-md-4"><strong>Personal Email:</strong> {emp.personal_email || "—"}</div>
-            <div className="col-md-4"><strong>Gender:</strong> {emp.gender || "—"}</div>
-            <div className="col-md-4"><strong>Emergency Contact:</strong> {emp.emergency_contact_name || "—"}</div>
-            <div className="col-md-4"><strong>Emergency Phone:</strong> {emp.emergency_contact_phone || "—"}</div>
-            <div className="col-md-4"><strong>Relation:</strong> {emp.emergency_contact_relation || "—"}</div>
-            <div className="col-12"><strong>Current Address:</strong> {emp.current_address || "—"}</div>
+          <div>
+            <div className="d-flex justify-content-end mb-3">
+              <button
+                onClick={() => setEditingTab(editingTab === "personal" ? null : "personal")}
+                className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+              >
+                {editingTab === "personal" ? <><X size={14} /> Cancel</> : <><Pencil size={14} /> Edit Personal &amp; Emergency</>}
+              </button>
+            </div>
+            {editingTab === "personal" ? (
+              <form onSubmit={handleSaveSection} className="row g-3">
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Phone</label>
+                  <input className="form-control form-control-sm" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Personal Email</label>
+                  <input type="email" className="form-control form-control-sm" value={editForm.personal_email} onChange={(e) => setEditForm({ ...editForm, personal_email: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Date of Birth</label>
+                  <input type="date" className="form-control form-control-sm" value={editForm.date_of_birth} onChange={(e) => setEditForm({ ...editForm, date_of_birth: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Gender</label>
+                  <select className="form-select form-select-sm" value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}>
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                  </select>
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Marital Status</label>
+                  <input className="form-control form-control-sm" value={editForm.marital_status} onChange={(e) => setEditForm({ ...editForm, marital_status: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Blood Group</label>
+                  <input className="form-control form-control-sm" value={editForm.blood_group} onChange={(e) => setEditForm({ ...editForm, blood_group: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Emergency Contact Name</label>
+                  <input className="form-control form-control-sm" value={editForm.emergency_contact_name} onChange={(e) => setEditForm({ ...editForm, emergency_contact_name: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Emergency Phone</label>
+                  <input className="form-control form-control-sm" value={editForm.emergency_contact_phone} onChange={(e) => setEditForm({ ...editForm, emergency_contact_phone: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Relation</label>
+                  <input className="form-control form-control-sm" value={editForm.emergency_contact_relation} onChange={(e) => setEditForm({ ...editForm, emergency_contact_relation: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">City</label>
+                  <input className="form-control form-control-sm" value={editForm.city} onChange={(e) => setEditForm({ ...editForm, city: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">State</label>
+                  <input className="form-control form-control-sm" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Pincode</label>
+                  <input className="form-control form-control-sm" value={editForm.pincode} onChange={(e) => setEditForm({ ...editForm, pincode: e.target.value })} />
+                </div>
+                <div className="col-12">
+                  <label className="form-label small fw-medium">Current Address</label>
+                  <textarea rows={2} className="form-control form-control-sm" value={editForm.current_address} onChange={(e) => setEditForm({ ...editForm, current_address: e.target.value })} />
+                </div>
+                <div className="col-12">
+                  <button type="submit" className="btn btn-sm btn-primary px-4">Save Personal Details</button>
+                </div>
+              </form>
+            ) : (
+              <div className="row g-3 small">
+                <div className="col-md-4"><strong>Phone:</strong> {emp.phone || "—"}</div>
+                <div className="col-md-4"><strong>Personal Email:</strong> {emp.personal_email || "—"}</div>
+                <div className="col-md-4"><strong>Date of Birth:</strong> {emp.date_of_birth || "—"}</div>
+                <div className="col-md-4"><strong>Gender:</strong> {emp.gender || "—"}</div>
+                <div className="col-md-4"><strong>Marital Status:</strong> {emp.marital_status || "—"}</div>
+                <div className="col-md-4"><strong>Blood Group:</strong> {emp.blood_group || "—"}</div>
+                <div className="col-md-4"><strong>Emergency Contact:</strong> {emp.emergency_contact_name || "—"}</div>
+                <div className="col-md-4"><strong>Emergency Phone:</strong> {emp.emergency_contact_phone || "—"}</div>
+                <div className="col-md-4"><strong>Relation:</strong> {emp.emergency_contact_relation || "—"}</div>
+                <div className="col-12"><strong>Current Address:</strong> {emp.current_address || "—"}</div>
+              </div>
+            )}
           </div>
         )}
 
         {tab === "statutory" && (
-          <div className="row g-3 small">
-            <div className="col-md-4"><strong>PAN (Masked):</strong> {emp.masked_pan || "—"}</div>
-            <div className="col-md-4"><strong>UAN:</strong> {emp.uan_number || "—"}</div>
-            <div className="col-md-4"><strong>ESIC:</strong> {emp.esic_number || "—"}</div>
-            <div className="col-md-4"><strong>Bank Name:</strong> {emp.bank_name || "—"}</div>
-            <div className="col-md-4"><strong>Account (Masked):</strong> {emp.masked_bank_account || "—"}</div>
-            <div className="col-md-4"><strong>IFSC:</strong> {emp.ifsc_code || "—"}</div>
+          <div>
+            <div className="d-flex justify-content-end mb-3">
+              <button
+                onClick={() => setEditingTab(editingTab === "statutory" ? null : "statutory")}
+                className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+              >
+                {editingTab === "statutory" ? <><X size={14} /> Cancel</> : <><Pencil size={14} /> Edit Statutory &amp; Bank</>}
+              </button>
+            </div>
+            {editingTab === "statutory" ? (
+              <form onSubmit={handleSaveSection} className="row g-3">
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">PAN Number (leave blank to keep existing)</label>
+                  <input className="form-control form-control-sm" placeholder={emp.masked_pan || "ABCDE1234F"} value={editForm.pan_number} onChange={(e) => setEditForm({ ...editForm, pan_number: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">UAN Number</label>
+                  <input className="form-control form-control-sm" value={editForm.uan_number} onChange={(e) => setEditForm({ ...editForm, uan_number: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">ESIC Number</label>
+                  <input className="form-control form-control-sm" value={editForm.esic_number} onChange={(e) => setEditForm({ ...editForm, esic_number: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Bank Name</label>
+                  <input className="form-control form-control-sm" value={editForm.bank_name} onChange={(e) => setEditForm({ ...editForm, bank_name: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">Bank Account Number (leave blank to keep)</label>
+                  <input className="form-control form-control-sm" placeholder={emp.masked_bank_account || "Account number"} value={editForm.bank_account_number} onChange={(e) => setEditForm({ ...editForm, bank_account_number: e.target.value })} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-medium">IFSC Code</label>
+                  <input className="form-control form-control-sm" value={editForm.ifsc_code} onChange={(e) => setEditForm({ ...editForm, ifsc_code: e.target.value.toUpperCase() })} />
+                </div>
+                <div className="col-12">
+                  <button type="submit" className="btn btn-sm btn-primary px-4">Save Statutory &amp; Bank Details</button>
+                </div>
+              </form>
+            ) : (
+              <div className="row g-3 small">
+                <div className="col-md-4"><strong>PAN (Masked):</strong> {emp.masked_pan || "—"}</div>
+                <div className="col-md-4"><strong>UAN:</strong> {emp.uan_number || "—"}</div>
+                <div className="col-md-4"><strong>ESIC:</strong> {emp.esic_number || "—"}</div>
+                <div className="col-md-4"><strong>Bank Name:</strong> {emp.bank_name || "—"}</div>
+                <div className="col-md-4"><strong>Account (Masked):</strong> {emp.masked_bank_account || "—"}</div>
+                <div className="col-md-4"><strong>IFSC:</strong> {emp.ifsc_code || "—"}</div>
+              </div>
+            )}
           </div>
         )}
 

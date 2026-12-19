@@ -31,11 +31,13 @@ export const LoginPage: React.FC = () => {
       <div className="card border-0 shadow-lg" style={{ maxWidth: 420, width: "100%", borderRadius: 16 }}>
         <div className="card-body p-4 p-md-5">
           <div className="d-flex align-items-center gap-3 mb-4">
-            <img
-              src={r2sLogo}
-              alt="R2S HRMS Cloud"
-              style={{ height: 34, width: "auto", objectFit: "contain" }}
-            />
+            <div className="r2s-logo-pill" style={{ width: 62, height: 42 }}>
+              <img
+                src={r2sLogo}
+                alt="R2S HRMS Cloud"
+                style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+              />
+            </div>
             <div className="border-start ps-3">
               <h5 className="fw-bold mb-0">R2S HRMS Cloud</h5>
               <small className="text-muted">Enterprise Multi-Tenant Platform</small>

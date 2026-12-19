@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import api from "../../services/api";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export const AccountSettingsPage: React.FC = () => {
+  const { theme, setTheme } = useTheme();
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [msg, setMsg] = useState("");
@@ -36,6 +39,27 @@ export const AccountSettingsPage: React.FC = () => {
 
       <div className="row g-4">
         <div className="col-lg-5">
+          <div className="r2s-card p-4 mb-4">
+            <h6 className="fw-bold mb-2">Page Theme</h6>
+            <p className="text-muted small mb-3">Choose between Light Mode and Dark Mode across the workspace.</p>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                onClick={() => setTheme("light")}
+                className={`btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-2 ${theme === "light" ? "btn-primary" : "btn-outline-secondary"}`}
+              >
+                <Sun size={16} /> Light Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                className={`btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-2 ${theme === "dark" ? "btn-primary" : "btn-outline-secondary"}`}
+              >
+                <Moon size={16} /> Dark Mode
+              </button>
+            </div>
+          </div>
+
           <form onSubmit={handleChangePassword} className="r2s-card p-4">
             <h6 className="fw-bold mb-3">Change Password</h6>
             {msg && <div className="alert alert-success py-2 small">{msg}</div>}

@@ -21,6 +21,7 @@ from apps.tenants.serializers import (
     TenantSerializer,
 )
 from common.permissions import HasTenantPermission, IsTenantUser
+from common.referential_integrity import ProtectedDeleteMixin
 
 
 class CompanyDashboardView(APIView):
@@ -107,9 +108,13 @@ class CompanyProfileView(APIView):
         return Response({"success": True, "data": serializer.data})
 
 
-class CompanyBranchViewSet(viewsets.ModelViewSet):
+class CompanyBranchViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = BranchSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("employees", "employee(s)"),
+        ("holidays", "holiday(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_company_settings",

@@ -29,12 +29,14 @@ from apps.operations.serializers import (
 )
 from apps.payroll.models import PayrollRun
 from common.permissions import HasTenantPermission, IsSuperAdmin, IsTenantUser
+from common.referential_integrity import ProtectedDeleteMixin
 from common.tenant_context import platform_unscoped_context
 
 
-class JobPostingViewSet(viewsets.ModelViewSet):
+class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = JobPostingSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [("candidates", "candidate application(s)")]
     required_permission = "manage_recruitment"
     filterset_fields = ["status", "department"]
     search_fields = ["title", "code", "location"]
@@ -93,9 +95,13 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         return Response({"success": True, "data": CandidateApplicationSerializer(cand).data})
 
 
-class AppraisalCycleViewSet(viewsets.ModelViewSet):
+class AppraisalCycleViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = AppraisalCycleSerializer
     permission_classes = [HasTenantPermission]
+    protected_relations = [
+        ("goals", "employee goal(s)"),
+        ("reviews", "performance review(s)"),
+    ]
     permission_map = {
         "GET": None,
         "POST": "manage_performance",

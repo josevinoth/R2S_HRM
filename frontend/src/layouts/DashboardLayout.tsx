@@ -26,8 +26,11 @@ import {
   Briefcase,
   Target,
   BarChart3,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
 import r2sLogo from "../assets/r2s-wordmark.svg";
 
 interface NavItem {
@@ -39,6 +42,7 @@ interface NavItem {
 
 export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ mode }) => {
   const { user, tenant, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState<boolean>(() => {
@@ -119,14 +123,11 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       >
         <div className="r2s-sidebar-brand">
           <div className="d-flex align-items-center gap-2 overflow-hidden">
-            <div
-              className="bg-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
-              style={{ width: 46, height: 34, padding: "4px 6px" }}
-            >
+            <div className="r2s-logo-pill">
               <img
                 src={r2sLogo}
                 alt="R2S HRMS Cloud"
-                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
               />
             </div>
             {!collapsed && (
@@ -191,29 +192,44 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         <header className="r2s-topbar">
           <div className="d-flex align-items-center gap-3">
             <button
-              className="btn btn-light btn-sm d-lg-none"
+              className="btn btn-outline-light btn-sm d-lg-none"
               onClick={() => setSidebarOpen(true)}
               aria-label="Toggle Menu"
             >
               <Menu size={20} />
             </button>
-            <span className="fw-semibold text-secondary small d-none d-sm-inline">
+            <span className="fw-semibold text-white d-none d-sm-inline" style={{ fontSize: "0.95rem" }}>
               {mode === "superadmin"
                 ? "Platform Administration"
-                : `${tenant?.company_name || "Company"} (${tenant?.tenant_code || ""})`}
+                : tenant?.company_name || "Company"}
             </span>
           </div>
 
           <div className="d-flex align-items-center gap-3">
-            <div className="text-end d-none sm-block d-sm-block">
-              <div className="small fw-semibold text-dark">{user?.full_name}</div>
-              <div className="text-muted" style={{ fontSize: "0.75rem" }}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="r2s-theme-toggle"
+              title={`Switch to ${theme === "light" ? "Dark" : "Light"} Mode`}
+              aria-label="Toggle color theme"
+            >
+              {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+              <span className="d-none d-md-inline">{theme === "light" ? "Dark" : "Light"}</span>
+            </button>
+            <div className="text-end d-none d-sm-block">
+              <div className="small fw-semibold text-white">{user?.full_name}</div>
+              <div style={{ fontSize: "0.75rem", color: "#cbd5e1" }}>
                 {user?.email}
               </div>
             </div>
             <div
-              className="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center"
-              style={{ width: 36, height: 36 }}
+              className="rounded-circle fw-bold d-flex align-items-center justify-content-center shadow-sm"
+              style={{
+                width: 36,
+                height: 36,
+                backgroundColor: "#3DD2CC",
+                color: "#122D42",
+              }}
             >
               {user?.first_name?.[0]?.toUpperCase() || "U"}
             </div>
