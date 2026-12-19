@@ -29,6 +29,7 @@ from common.referential_integrity import ProtectedDeleteMixin
 class AssetViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = AssetSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ASSETS"
     action_permission_map = {
         "assign": "edit_employee",
         "return_asset": "edit_employee",
@@ -98,6 +99,7 @@ class AssetViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class ExitRequestViewSet(viewsets.ModelViewSet):
     serializer_class = ExitRequestSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "OFFBOARDING"
     action_permission_map = {"settle": "approve_payroll"}
     permission_map = {
         "GET": None,
@@ -149,6 +151,7 @@ class ExitRequestViewSet(viewsets.ModelViewSet):
 class AnnouncementViewSet(viewsets.ModelViewSet):
     serializer_class = AnnouncementSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     permission_map = {
         "GET": None,
         "POST": "manage_company_settings",
@@ -166,6 +169,7 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
 class CompanyPolicyViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = CompanyPolicySerializer
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     protected_relations = [("acknowledgements", "employee acknowledgement(s)")]
     action_permission_map = {"acknowledge": None}
     permission_map = {

@@ -1,6 +1,8 @@
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 
 from apps.permissions.services import user_has_permission
+from apps.subscriptions.services import SubscriptionService
 
 
 class IsSuperAdmin(BasePermission):
@@ -38,11 +40,28 @@ class IsTenantUser(BasePermission):
         )
 
 
+class HasSubscriptionModule(BasePermission):
+    """Enforces that the tenant's active subscription includes `view.required_module`."""
+
+    message = "Your current subscription plan does not include this module."
+
+    def has_permission(self, request, view):
+        if not IsTenantUser().has_permission(request, view):
+            return False
+        module_code = getattr(view, "required_module", None)
+        if not module_code:
+            return True
+        if not SubscriptionService.is_module_enabled(request.tenant, module_code):
+            raise PermissionDenied(
+                f"Module '{module_code}' is not enabled in your current subscription plan. Please upgrade."
+            )
+        return True
+
+
 class HasTenantPermission(BasePermission):
     """
-    Checks granular RBAC permission for the authenticated user within request.tenant.
-    Views can set `required_permission = "manage_users"` or
-    `permission_map = {"GET": "view_employee", "POST": "add_employee", ...}`.
+    Checks granular RBAC permission AND subscription module entitlement for the
+    authenticated user within request.tenant.
     """
 
     message = "You do not have permission to perform this action."
@@ -50,6 +69,12 @@ class HasTenantPermission(BasePermission):
     def has_permission(self, request, view):
         if not IsTenantUser().has_permission(request, view):
             return False
+
+        module_code = getattr(view, "required_module", None)
+        if module_code and not SubscriptionService.is_module_enabled(request.tenant, module_code):
+            raise PermissionDenied(
+                f"Module '{module_code}' is not enabled in your current subscription plan. Please upgrade."
+            )
 
         perm_code = getattr(view, "required_permission", None)
         action_map = getattr(view, "action_permission_map", None)

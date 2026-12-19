@@ -29,6 +29,7 @@ from apps.accounts.serializers import (
 from apps.audit.services import AuditService, get_client_ip
 from apps.notifications.services import NotificationService
 from apps.permissions.services import get_user_permissions
+from apps.subscriptions.services import SubscriptionService
 from apps.tenants.models import PlatformConfiguration
 
 
@@ -156,6 +157,7 @@ class LoginView(APIView):
         )
 
         perms = get_user_permissions(user, active_tenant) if active_tenant else []
+        enabled_modules = SubscriptionService.get_enabled_modules(active_tenant) if active_tenant else []
         roles = []
         if active_tenant:
             roles = list(
@@ -182,6 +184,7 @@ class LoginView(APIView):
                 ),
                 "roles": roles,
                 "permissions": perms,
+                "enabled_modules": enabled_modules,
             },
             status=status.HTTP_200_OK,
         )
@@ -347,6 +350,7 @@ class MeView(APIView):
     def get(self, request):
         tenant = getattr(request, "tenant", None)
         perms = get_user_permissions(request.user, tenant) if tenant else []
+        enabled_modules = SubscriptionService.get_enabled_modules(tenant) if tenant else []
         roles = (
             list(request.user.user_roles.filter(tenant=tenant).values_list("role__code", flat=True))
             if tenant
@@ -370,6 +374,7 @@ class MeView(APIView):
                 ),
                 "roles": roles,
                 "permissions": perms,
+                "enabled_modules": enabled_modules,
             }
         )
 

@@ -21,12 +21,13 @@ from apps.payroll.serializers import (
     TaxDeclarationSerializer,
 )
 from apps.payroll.services import PayrollService
-from common.permissions import HasTenantPermission, IsTenantUser
+from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 
 
 class EmployeeCompensationViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeCompensationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
     permission_map = {
         "GET": "view_payroll",
         "POST": "process_payroll",
@@ -46,6 +47,7 @@ class EmployeeCompensationViewSet(viewsets.ModelViewSet):
 class TaxDeclarationViewSet(viewsets.ModelViewSet):
     serializer_class = TaxDeclarationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
     permission_map = {
         "GET": "view_payroll",
         "POST": "process_payroll",
@@ -63,6 +65,7 @@ class TaxDeclarationViewSet(viewsets.ModelViewSet):
 class PayrollStatutoryViewSet(viewsets.ModelViewSet):
     serializer_class = StatutoryConfigurationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
     action_permission_map = {"seed_defaults": "process_payroll"}
     permission_map = {
         "GET": "view_payroll",
@@ -91,6 +94,7 @@ class PayrollStatutoryViewSet(viewsets.ModelViewSet):
 class PayrollRunViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PayrollRunSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
     action_permission_map = {
         "process": "process_payroll",
         "approve": "approve_payroll",
@@ -161,7 +165,8 @@ class PayrollRunViewSet(viewsets.ReadOnlyModelViewSet):
 class ESSPayslipView(APIView):
     """Employee Self-Service endpoint for viewing published payslips & tax declarations."""
 
-    permission_classes = [IsTenantUser]
+    permission_classes = [HasSubscriptionModule]
+    required_module = "PAYROLL"
 
     def get(self, request):
         emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()

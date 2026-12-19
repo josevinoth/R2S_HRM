@@ -111,7 +111,9 @@ class SubscriptionService:
         return subscription
 
     @staticmethod
-    def is_module_enabled(tenant, module_code: str) -> bool:
+    def get_enabled_modules(tenant) -> list:
+        if not tenant:
+            return []
         sub = (
             Subscription.objects.select_related("subscription_plan")
             .filter(
@@ -122,8 +124,12 @@ class SubscriptionService:
             .first()
         )
         if not sub:
-            return False
-        return module_code in (sub.subscription_plan.enabled_modules or [])
+            return []
+        return list(sub.subscription_plan.enabled_modules or [])
+
+    @staticmethod
+    def is_module_enabled(tenant, module_code: str) -> bool:
+        return module_code in SubscriptionService.get_enabled_modules(tenant)
 
     @staticmethod
     def generate_invoice(subscription: Subscription) -> Invoice:

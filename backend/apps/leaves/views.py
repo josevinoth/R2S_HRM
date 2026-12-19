@@ -13,13 +13,14 @@ from apps.leaves.serializers import (
     LeaveTypeSerializer,
 )
 from apps.leaves.services import LeaveService
-from common.permissions import HasTenantPermission, IsTenantUser
+from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
 
 class LeaveTypeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = LeaveTypeSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "LEAVE"
     protected_relations = [
         ("requests", "leave request(s)"),
         ("balances", "leave balance(s)"),
@@ -49,6 +50,7 @@ class LeaveTypeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class LeaveBalanceViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = LeaveBalanceSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "LEAVE"
     required_permission = "manage_leave"
     filterset_fields = ["employee", "leave_type", "year"]
 
@@ -65,6 +67,7 @@ class LeaveBalanceViewSet(viewsets.ReadOnlyModelViewSet):
 class LeaveRequestViewSet(viewsets.ModelViewSet):
     serializer_class = LeaveRequestSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "LEAVE"
     action_permission_map = {
         "review": "approve_leave",
     }
@@ -121,7 +124,8 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
 class ESSLeaveView(APIView):
     """Self-service leave balances & requests for logged-in employee."""
 
-    permission_classes = [IsTenantUser]
+    permission_classes = [HasSubscriptionModule]
+    required_module = "LEAVE"
 
     def get(self, request):
         emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()

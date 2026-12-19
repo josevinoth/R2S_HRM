@@ -98,27 +98,27 @@ export const App: React.FC = () => (
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<CompanyDashboardPage />} />
-          <Route path="employees" element={<EmployeeDirectoryPage />} />
-          <Route path="employees/:id" element={<EmployeeProfilePage />} />
-          <Route path="organization" element={<OrganizationSetupPage />} />
-          <Route path="org-chart" element={<OrgChartPage />} />
-          <Route path="attendance" element={<AttendanceDashboardPage />} />
-          <Route path="shifts-holidays" element={<ShiftsHolidaysPage />} />
-          <Route path="leaves" element={<LeaveManagementPage />} />
-          <Route path="payroll" element={<PayrollDashboardPage />} />
-          <Route path="payroll/compensation" element={<EmployeeCompensationPage />} />
-          <Route path="payroll/statutory" element={<StatutoryConfigPage />} />
-          <Route path="payroll/reports" element={<StatutoryReportsPage />} />
-          <Route path="recruitment" element={<RecruitmentPage />} />
-          <Route path="performance" element={<PerformancePage />} />
-          <Route path="expenses" element={<ExpensesPage />} />
-          <Route path="assets" element={<AssetsPage />} />
-          <Route path="offboarding" element={<ExitOffboardingPage />} />
-          <Route path="announcements" element={<AnnouncementsPoliciesPage />} />
-          <Route path="reports" element={<HRReportsPage />} />
+          <Route path="employees" element={<ProtectedRoute requiredModule="CORE_HR"><EmployeeDirectoryPage /></ProtectedRoute>} />
+          <Route path="employees/:id" element={<ProtectedRoute requiredModule="CORE_HR"><EmployeeProfilePage /></ProtectedRoute>} />
+          <Route path="organization" element={<ProtectedRoute requiredModule="CORE_HR"><OrganizationSetupPage /></ProtectedRoute>} />
+          <Route path="org-chart" element={<ProtectedRoute requiredModule="CORE_HR"><OrgChartPage /></ProtectedRoute>} />
+          <Route path="attendance" element={<ProtectedRoute requiredModule="ATTENDANCE"><AttendanceDashboardPage /></ProtectedRoute>} />
+          <Route path="shifts-holidays" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftsHolidaysPage /></ProtectedRoute>} />
+          <Route path="leaves" element={<ProtectedRoute requiredModule="LEAVE"><LeaveManagementPage /></ProtectedRoute>} />
+          <Route path="payroll" element={<ProtectedRoute requiredModule="PAYROLL"><PayrollDashboardPage /></ProtectedRoute>} />
+          <Route path="payroll/compensation" element={<ProtectedRoute requiredModule="PAYROLL"><EmployeeCompensationPage /></ProtectedRoute>} />
+          <Route path="payroll/statutory" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryConfigPage /></ProtectedRoute>} />
+          <Route path="payroll/reports" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryReportsPage /></ProtectedRoute>} />
+          <Route path="recruitment" element={<ProtectedRoute requiredModule="RECRUITMENT"><RecruitmentPage /></ProtectedRoute>} />
+          <Route path="performance" element={<ProtectedRoute requiredModule="PERFORMANCE"><PerformancePage /></ProtectedRoute>} />
+          <Route path="expenses" element={<ProtectedRoute requiredModule="EXPENSES"><ExpensesPage /></ProtectedRoute>} />
+          <Route path="assets" element={<ProtectedRoute requiredModule="ASSETS"><AssetsPage /></ProtectedRoute>} />
+          <Route path="offboarding" element={<ProtectedRoute requiredModule="OFFBOARDING"><ExitOffboardingPage /></ProtectedRoute>} />
+          <Route path="announcements" element={<ProtectedRoute requiredModule="CORE_HR"><AnnouncementsPoliciesPage /></ProtectedRoute>} />
+          <Route path="reports" element={<ProtectedRoute requiredModule="REPORTS"><HRReportsPage /></ProtectedRoute>} />
           <Route path="support" element={<CompanySupportPage />} />
-          <Route path="my-payslips" element={<MyPayslipsPage />} />
-          <Route path="my-profile" element={<EssPortalPage />} />
+          <Route path="my-payslips" element={<ProtectedRoute requiredModule="PAYROLL"><MyPayslipsPage /></ProtectedRoute>} />
+          <Route path="my-profile" element={<ProtectedRoute requiredModule="CORE_HR"><EssPortalPage /></ProtectedRoute>} />
           <Route path="profile" element={<CompanyProfilePage />} />
           <Route path="users" element={<CompanyUsersPage />} />
           <Route path="roles" element={<CompanyRolesPage />} />

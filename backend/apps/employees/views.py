@@ -26,13 +26,14 @@ from apps.employees.serializers import (
     EmployeeOnboardingTaskSerializer,
 )
 from apps.employees.services import EmployeeService
-from common.permissions import HasTenantPermission, IsTenantUser
+from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
 
 class DepartmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = DepartmentSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     protected_relations = [
         ("employees", "employee(s)"),
         ("sub_departments", "sub-department(s)"),
@@ -78,6 +79,7 @@ class DepartmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class DesignationViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = DesignationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     protected_relations = [
         ("employees", "employee(s)"),
         ("job_postings", "job posting(s)"),
@@ -120,6 +122,7 @@ class DesignationViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
 class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     protected_relations = [
         ("direct_reports", "direct report(s)"),
         ("headed_departments", "headed department(s)"),
@@ -322,6 +325,7 @@ class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class EmployeeDocumentViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeDocumentSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
     parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
     permission_map = {
         "GET": "view_employee",
@@ -364,7 +368,8 @@ class EmployeeDocumentViewSet(viewsets.ModelViewSet):
 class ESSProfileView(APIView):
     """Employee Self-Service (ESS) endpoint for the logged-in employee."""
 
-    permission_classes = [IsTenantUser]
+    permission_classes = [HasSubscriptionModule]
+    required_module = "CORE_HR"
 
     def get(self, request):
         emp = (

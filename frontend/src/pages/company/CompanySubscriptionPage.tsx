@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from "react";
+import { CheckCircle2, Lock } from "lucide-react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+
+const MODULE_GROUPS = [
+  { group: "Core & Time", modules: ["CORE_HR", "ATTENDANCE", "LEAVE", "DOCUMENTS"] },
+  { group: "Payroll & Finance", modules: ["PAYROLL", "EXPENSES"] },
+  { group: "Talent & Enterprise", modules: ["RECRUITMENT", "PERFORMANCE", "ASSETS", "OFFBOARDING", "REPORTS"] },
+];
 
 export const CompanySubscriptionPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -33,9 +40,30 @@ export const CompanySubscriptionPage: React.FC = () => {
             <div className="col-md-3"><strong>Annual Amount:</strong> ₹{sub.annual_amount}</div>
             <div className="col-md-3"><strong>Renewal Date:</strong> {sub.renewal_date || sub.end_date}</div>
           </div>
-          <div className="d-flex flex-wrap gap-2">
-            {(sub.enabled_modules || []).map((m: string) => (
-              <span key={m} className="badge bg-primary-subtle text-primary px-3 py-2">{m}</span>
+          <div className="row g-3">
+            {MODULE_GROUPS.map((grp) => (
+              <div className="col-md-4" key={grp.group}>
+                <div className="border rounded-3 p-3 bg-light h-100">
+                  <div className="small fw-bold text-primary mb-2">{grp.group}</div>
+                  {grp.modules.map((m) => {
+                    const enabled = (sub.enabled_modules || []).includes(m);
+                    return (
+                      <div key={m} className="d-flex justify-content-between align-items-center small py-1">
+                        <span className={enabled ? "fw-medium" : "text-muted"}>{m}</span>
+                        {enabled ? (
+                          <span className="text-success d-inline-flex align-items-center gap-1">
+                            <CheckCircle2 size={14} /> Enabled
+                          </span>
+                        ) : (
+                          <span className="text-muted d-inline-flex align-items-center gap-1">
+                            <Lock size={13} /> Upgrade
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
           </div>
         </div>

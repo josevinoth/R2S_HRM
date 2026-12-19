@@ -3,9 +3,17 @@ import api from "../../services/api";
 import { SubscriptionPlan } from "../../types";
 import { StatusBadge } from "../../components/StatusBadge";
 
+const MODULE_GROUPS = [
+  { group: "Core & Time", modules: ["CORE_HR", "ATTENDANCE", "LEAVE", "DOCUMENTS"] },
+  { group: "Payroll & Finance", modules: ["PAYROLL", "EXPENSES"] },
+  { group: "Talent & Enterprise", modules: ["RECRUITMENT", "PERFORMANCE", "ASSETS", "OFFBOARDING", "REPORTS"] },
+];
+
 export const SubscriptionPlansPage: React.FC = () => {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingPlanId, setEditingPlanId] = useState<number | null>(null);
+  const [selectedModules, setSelectedModules] = useState<string[]>(["CORE_HR", "ATTENDANCE", "LEAVE"]);
   const [form, setForm] = useState({
     plan_name: "",
     plan_code: "",
@@ -25,14 +33,37 @@ export const SubscriptionPlansPage: React.FC = () => {
     loadPlans();
   }, []);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const toggleModule = (mod: string) => {
+    setSelectedModules((prev) => (prev.includes(mod) ? prev.filter((m) => m !== mod) : [...prev, mod]));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.post("/saas/plans/", {
-      ...form,
-      enabled_modules: ["CORE_HR", "ATTENDANCE", "LEAVE", "PAYROLL"],
-    });
+    const payload = { ...form, enabled_modules: selectedModules };
+    if (editingPlanId) {
+      await api.patch(`/saas/plans/${editingPlanId}/`, payload);
+    } else {
+      await api.post("/saas/plans/", payload);
+    }
     setShowForm(false);
+    setEditingPlanId(null);
     loadPlans();
+  };
+
+  const startEdit = (p: SubscriptionPlan) => {
+    setEditingPlanId(p.id);
+    setForm({
+      plan_name: p.plan_name,
+      plan_code: p.plan_code,
+      monthly_price_per_employee: p.monthly_price_per_employee,
+      annual_price_per_employee: p.annual_price_per_employee,
+      minimum_employee_count: p.minimum_employee_count,
+      maximum_employee_count: p.maximum_employee_count,
+      trial_days: p.trial_days,
+      support_level: p.support_level,
+    });
+    setSelectedModules(p.enabled_modules || []);
+    setShowForm(true);
   };
 
   return (
@@ -40,16 +71,24 @@ export const SubscriptionPlansPage: React.FC = () => {
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h4 className="fw-bold mb-1">Subscription Plans</h4>
-          <p className="text-muted small mb-0">Per-employee monthly and annual SaaS pricing</p>
+          <p className="text-muted small mb-0">Per-employee pricing and grouped module entitlements</p>
         </div>
-        <button onClick={() => setShowForm(!showForm)} className="btn btn-primary">
+        <button
+          onClick={() => {
+            setEditingPlanId(null);
+            setSelectedModules(["CORE_HR", "ATTENDANCE", "LEAVE"]);
+            setShowForm(!showForm);
+          }}
+          className="btn btn-primary"
+        >
           {showForm ? "Close" : "+ New Plan"}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleCreate} className="r2s-card p-4 mb-4">
-          <div className="row g-3">
+        <form onSubmit={handleSave} className="r2s-card p-4 mb-4">
+          <h6 className="fw-bold mb-3">{editingPlanId ? "Edit Subscription Plan" : "Create Subscription Plan"}</h6>
+          <div className="row g-3 mb-3">
             <div className="col-md-4">
               <label className="form-label small fw-medium">Plan Name</label>
               <input className="form-control" required value={form.plan_name} onChange={(e) => setForm({ ...form, plan_name: e.target.value })} />
@@ -79,14 +118,32 @@ export const SubscriptionPlansPage: React.FC = () => {
               <input type="number" className="form-control" value={form.trial_days} onChange={(e) => setForm({ ...form, trial_days: Number(e.target.value) })} />
             </div>
           </div>
-          <button type="submit" className="btn btn-primary mt-3">Save Plan</button>
+
+          <label className="form-label small fw-bold">Included Module Groups</label>
+          <div className="row g-3 mb-3">
+            {MODULE_GROUPS.map((grp) => (
+              <div className="col-md-4" key={grp.group}>
+                <div className="border rounded-3 p-2 bg-light h-100">
+                  <div className="small fw-semibold mb-2 text-primary">{grp.group}</div>
+                  {grp.modules.map((m) => (
+                    <label className="form-check small mb-1" key={m}>
+                      <input type="checkbox" className="form-check-input" checked={selectedModules.includes(m)} onChange={() => toggleModule(m)} />
+                      <span className="form-check-label">{m}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button type="submit" className="btn btn-primary">{editingPlanId ? "Update Plan" : "Save Plan"}</button>
         </form>
       )}
 
       <div className="row g-3">
         {plans.map((p) => (
           <div className="col-md-4" key={p.id}>
-            <div className="r2s-card p-4 h-100">
+            <div className="r2s-card p-4 h-100 d-flex flex-column">
               <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
                   <h5 className="fw-bold mb-0">{p.plan_name}</h5>
@@ -102,10 +159,15 @@ export const SubscriptionPlansPage: React.FC = () => {
               <div className="small text-muted mb-2">
                 Employees: {p.minimum_employee_count} – {p.maximum_employee_count} · Trial: {p.trial_days}d
               </div>
-              <div className="d-flex flex-wrap gap-1">
+              <div className="d-flex flex-wrap gap-1 mb-3">
                 {p.enabled_modules.map((m) => (
                   <span key={m} className="badge bg-light text-dark border">{m}</span>
                 ))}
+              </div>
+              <div className="mt-auto">
+                <button onClick={() => startEdit(p)} className="btn btn-sm btn-outline-primary w-100">
+                  Edit Modules &amp; Pricing
+                </button>
               </div>
             </div>
           </div>

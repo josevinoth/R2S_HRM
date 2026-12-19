@@ -26,6 +26,7 @@ def phase6_tenants(db):
         annual_price_per_employee=Decimal("150.00"),
         minimum_employee_count=1,
         maximum_employee_count=5000,
+        enabled_modules=["CORE_HR", "ATTENDANCE", "LEAVE", "PAYROLL", "ASSETS", "OFFBOARDING"],
     )
     sa = User.objects.create_superuser(email="sa_p6@r2shrms.com", password="Password123!", first_name="SA")
     res_a = TenantRegistrationService.register_customer(

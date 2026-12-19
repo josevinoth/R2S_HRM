@@ -1,19 +1,22 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { Lock } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requireSuperAdmin?: boolean;
   requireCompanyUser?: boolean;
+  requiredModule?: string;
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   requireSuperAdmin = false,
   requireCompanyUser = false,
+  requiredModule,
 }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, hasModule, enabledModules } = useAuth();
 
   if (loading) {
     return (
@@ -33,6 +36,26 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (requireCompanyUser && user.is_super_admin) {
     return <Navigate to="/saas/dashboard" replace />;
+  }
+
+  if (requiredModule && !hasModule(requiredModule)) {
+    return (
+      <div className="r2s-card p-5 text-center" style={{ maxWidth: 560, margin: "2rem auto" }}>
+        <div className="d-inline-flex p-3 rounded-circle bg-warning-subtle text-warning-emphasis mb-3">
+          <Lock size={28} />
+        </div>
+        <h4 className="fw-bold mb-2">Module Restricted by Subscription</h4>
+        <p className="text-muted small mb-3">
+          The <strong>{requiredModule}</strong> module is not included in your active subscription plan.
+          {enabledModules.length > 0 && (
+            <> Your enabled modules: <strong>{enabledModules.join(", ")}</strong>.</>
+          )}
+        </p>
+        <Link to="/company/subscription" className="btn btn-primary btn-sm">
+          View Subscription &amp; Entitlements
+        </Link>
+      </div>
+    );
   }
 
   return <>{children}</>;

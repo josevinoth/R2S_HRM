@@ -28,7 +28,7 @@ from apps.operations.serializers import (
     SupportTicketSerializer,
 )
 from apps.payroll.models import PayrollRun
-from common.permissions import HasTenantPermission, IsSuperAdmin, IsTenantUser
+from common.permissions import HasSubscriptionModule, HasTenantPermission, IsSuperAdmin, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 from common.tenant_context import platform_unscoped_context
 
@@ -36,6 +36,7 @@ from common.tenant_context import platform_unscoped_context
 class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = JobPostingSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "RECRUITMENT"
     protected_relations = [("candidates", "candidate application(s)")]
     required_permission = "manage_recruitment"
     filterset_fields = ["status", "department"]
@@ -60,6 +61,7 @@ class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class CandidateApplicationViewSet(viewsets.ModelViewSet):
     serializer_class = CandidateApplicationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "RECRUITMENT"
     required_permission = "manage_recruitment"
     filterset_fields = ["job_posting", "stage"]
     search_fields = ["full_name", "email"]
@@ -98,6 +100,7 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
 class AppraisalCycleViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = AppraisalCycleSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PERFORMANCE"
     protected_relations = [
         ("goals", "employee goal(s)"),
         ("reviews", "performance review(s)"),
@@ -119,6 +122,7 @@ class AppraisalCycleViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class EmployeeGoalViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeGoalSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PERFORMANCE"
     permission_map = {
         "GET": None,
         "POST": None,
@@ -137,6 +141,7 @@ class EmployeeGoalViewSet(viewsets.ModelViewSet):
 class PerformanceReviewViewSet(viewsets.ModelViewSet):
     serializer_class = PerformanceReviewSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "PERFORMANCE"
     action_permission_map = {"submit_manager_review": "manage_performance"}
     permission_map = {
         "GET": None,
@@ -165,6 +170,7 @@ class PerformanceReviewViewSet(viewsets.ModelViewSet):
 class ExpenseClaimViewSet(viewsets.ModelViewSet):
     serializer_class = ExpenseClaimSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "EXPENSES"
     parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
     action_permission_map = {"review": "approve_payroll"}
     permission_map = {
@@ -218,7 +224,8 @@ class ExpenseClaimViewSet(viewsets.ModelViewSet):
 
 
 class HRAnalyticsReportView(APIView):
-    permission_classes = [IsTenantUser]
+    permission_classes = [HasSubscriptionModule]
+    required_module = "REPORTS"
 
     def get(self, request):
         tenant = request.tenant

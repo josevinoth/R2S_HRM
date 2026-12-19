@@ -7,11 +7,13 @@ interface AuthContextValue {
   tenant: TenantInfo | null;
   roles: string[];
   permissions: string[];
+  enabledModules: string[];
   loading: boolean;
   login: (email: string, password: string) => Promise<{ user: UserProfile }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   hasPermission: (perm: string) => boolean;
+  hasModule: (moduleCode?: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -21,6 +23,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tenant, setTenant] = useState<TenantInfo | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
+  const [enabledModules, setEnabledModules] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refreshProfile = useCallback(async () => {
@@ -37,6 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setTenant(res.data.tenant);
       setRoles(res.data.roles || []);
       setPermissions(res.data.permissions || []);
+      setEnabledModules(res.data.enabled_modules || []);
     } catch {
       localStorage.removeItem("r2s_access_token");
       localStorage.removeItem("r2s_refresh_token");
@@ -59,6 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setTenant(res.data.tenant);
     setRoles(res.data.roles || []);
     setPermissions(res.data.permissions || []);
+    setEnabledModules(res.data.enabled_modules || []);
     return { user: res.data.user };
   };
 
@@ -77,6 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setTenant(null);
       setRoles([]);
       setPermissions([]);
+      setEnabledModules([]);
     }
   };
 
@@ -85,9 +91,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return permissions.includes(perm);
   };
 
+  const hasModule = (moduleCode?: string) => {
+    if (!moduleCode) return true;
+    if (user?.is_super_admin) return true;
+    return enabledModules.includes(moduleCode);
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, tenant, roles, permissions, loading, login, logout, refreshProfile, hasPermission }}
+      value={{
+        user,
+        tenant,
+        roles,
+        permissions,
+        enabledModules,
+        loading,
+        login,
+        logout,
+        refreshProfile,
+        hasPermission,
+        hasModule,
+      }}
     >
       {children}
     </AuthContext.Provider>

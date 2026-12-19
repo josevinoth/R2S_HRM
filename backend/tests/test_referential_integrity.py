@@ -22,6 +22,7 @@ def ref_client(db):
         annual_price_per_employee=Decimal("105.00"),
         minimum_employee_count=1,
         maximum_employee_count=5000,
+        enabled_modules=["CORE_HR", "ATTENDANCE", "LEAVE"],
     )
     sa = User.objects.create_superuser(email="sa_ref@r2shrms.com", password="Password123!", first_name="SA")
     res = TenantRegistrationService.register_customer(

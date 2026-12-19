@@ -21,13 +21,14 @@ from apps.attendance.serializers import (
 )
 from apps.attendance.services import AttendanceService
 from apps.employees.models import Employee
-from common.permissions import HasTenantPermission, IsTenantUser
+from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
 
 class ShiftViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = ShiftSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ATTENDANCE"
     protected_relations = [
         ("assignments", "employee shift assignment(s)"),
         ("attendancelog_set", "attendance log(s)"),
@@ -50,6 +51,7 @@ class ShiftViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 class ShiftAssignmentViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeShiftAssignmentSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ATTENDANCE"
     permission_map = {
         "GET": "view_attendance",
         "POST": "manage_attendance",
@@ -67,6 +69,7 @@ class ShiftAssignmentViewSet(viewsets.ModelViewSet):
 class HolidayViewSet(viewsets.ModelViewSet):
     serializer_class = HolidaySerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ATTENDANCE"
     permission_map = {
         "GET": None,
         "POST": "manage_company_settings",
@@ -84,6 +87,7 @@ class HolidayViewSet(viewsets.ModelViewSet):
 class AttendanceLogViewSet(viewsets.ModelViewSet):
     serializer_class = AttendanceLogSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ATTENDANCE"
     permission_map = {
         "GET": "view_attendance",
         "POST": "manage_attendance",
@@ -120,6 +124,7 @@ class AttendanceLogViewSet(viewsets.ModelViewSet):
 class AttendanceRegularizationViewSet(viewsets.ModelViewSet):
     serializer_class = AttendanceRegularizationSerializer
     permission_classes = [HasTenantPermission]
+    required_module = "ATTENDANCE"
     action_permission_map = {
         "review": "manage_attendance",
     }
@@ -158,7 +163,8 @@ class AttendanceRegularizationViewSet(viewsets.ModelViewSet):
 class ESSAttendanceView(APIView):
     """Self-service daily punch-in, punch-out, and attendance log for logged-in employee."""
 
-    permission_classes = [IsTenantUser]
+    permission_classes = [HasSubscriptionModule]
+    required_module = "ATTENDANCE"
 
     def _get_employee(self, request):
         return Employee.objects.filter(tenant=request.tenant, user=request.user).first()

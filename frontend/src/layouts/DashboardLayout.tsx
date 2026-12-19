@@ -43,8 +43,14 @@ interface NavItem {
   upcoming?: boolean;
 }
 
+interface NavGroup {
+  title: string;
+  moduleCode?: string;
+  items: NavItem[];
+}
+
 export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ mode }) => {
-  const { user, tenant, logout } = useAuth();
+  const { user, tenant, logout, hasModule } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -63,49 +69,132 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     });
   };
 
-  const superAdminNav: NavItem[] = [
-    { label: "Dashboard", to: "/saas/dashboard", icon: <LayoutDashboard size={18} /> },
-    { label: "Customer Companies", to: "/saas/customers", icon: <Building2 size={18} /> },
-    { label: "Subscription Plans", to: "/saas/plans", icon: <Layers size={18} /> },
-    { label: "Subscriptions", to: "/saas/subscriptions", icon: <CreditCard size={18} /> },
-    { label: "Billing", to: "/saas/billing", icon: <Receipt size={18} /> },
-    { label: "User Management", to: "/saas/users", icon: <Users size={18} /> },
-    { label: "System Health", to: "/saas/system-health", icon: <Activity size={18} /> },
-    { label: "Audit Logs", to: "/saas/audit-logs", icon: <FileText size={18} /> },
-    { label: "Support Management", to: "/saas/support", icon: <HelpCircle size={18} /> },
-    { label: "Platform Settings", to: "/saas/settings", icon: <Settings size={18} /> },
+  const superAdminGroups: NavGroup[] = [
+    {
+      title: "Control Plane",
+      items: [
+        { label: "Dashboard", to: "/saas/dashboard", icon: <LayoutDashboard size={18} /> },
+        { label: "Customer Companies", to: "/saas/customers", icon: <Building2 size={18} /> },
+        { label: "Subscription Plans", to: "/saas/plans", icon: <Layers size={18} /> },
+        { label: "Subscriptions", to: "/saas/subscriptions", icon: <CreditCard size={18} /> },
+        { label: "Billing", to: "/saas/billing", icon: <Receipt size={18} /> },
+      ],
+    },
+    {
+      title: "Platform Governance",
+      items: [
+        { label: "User Management", to: "/saas/users", icon: <Users size={18} /> },
+        { label: "System Health", to: "/saas/system-health", icon: <Activity size={18} /> },
+        { label: "Audit Logs", to: "/saas/audit-logs", icon: <FileText size={18} /> },
+        { label: "Support Management", to: "/saas/support", icon: <HelpCircle size={18} /> },
+        { label: "Platform Settings", to: "/saas/settings", icon: <Settings size={18} /> },
+      ],
+    },
   ];
 
-  const companyNav: NavItem[] = [
-    { label: "Dashboard", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
-    { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} /> },
-    { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
-    { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
-    { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
-    { label: "Shifts & Holidays", to: "/company/shifts-holidays", icon: <CalendarClock size={18} /> },
-    { label: "Leave Management", to: "/company/leaves", icon: <CalendarDays size={18} /> },
-    { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} /> },
-    { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
-    { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
-    { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
-    { label: "Recruitment (ATS)", to: "/company/recruitment", icon: <Briefcase size={18} /> },
-    { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} /> },
-    { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} /> },
-    { label: "Assets & IT", to: "/company/assets", icon: <Laptop size={18} /> },
-    { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} /> },
-    { label: "Announcements", to: "/company/announcements", icon: <Megaphone size={18} /> },
-    { label: "HR Analytics", to: "/company/reports", icon: <BarChart3 size={18} /> },
-    { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
-    { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
-    { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
-    { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },
-    { label: "User Management", to: "/company/users", icon: <Users size={18} /> },
-    { label: "Role Management", to: "/company/roles", icon: <Shield size={18} /> },
-    { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
-    { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
+  const companyGroups: NavGroup[] = [
+    {
+      title: "Workspace",
+      items: [
+        { label: "Dashboard", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
+      ],
+    },
+    {
+      title: "Core HR",
+      moduleCode: "CORE_HR",
+      items: [
+        { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} /> },
+        { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
+        { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
+        { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} /> },
+        { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
+      ],
+    },
+    {
+      title: "Attendance",
+      moduleCode: "ATTENDANCE",
+      items: [
+        { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
+        { label: "Shifts & Holidays", to: "/company/shifts-holidays", icon: <CalendarClock size={18} /> },
+      ],
+    },
+    {
+      title: "Leave",
+      moduleCode: "LEAVE",
+      items: [
+        { label: "Leave Management", to: "/company/leaves", icon: <CalendarDays size={18} /> },
+      ],
+    },
+    {
+      title: "Payroll",
+      moduleCode: "PAYROLL",
+      items: [
+        { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} /> },
+        { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
+        { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
+        { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
+        { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
+      ],
+    },
+    {
+      title: "Recruitment",
+      moduleCode: "RECRUITMENT",
+      items: [
+        { label: "Recruitment (ATS)", to: "/company/recruitment", icon: <Briefcase size={18} /> },
+      ],
+    },
+    {
+      title: "Performance",
+      moduleCode: "PERFORMANCE",
+      items: [
+        { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} /> },
+      ],
+    },
+    {
+      title: "Expenses",
+      moduleCode: "EXPENSES",
+      items: [
+        { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} /> },
+      ],
+    },
+    {
+      title: "Assets & IT",
+      moduleCode: "ASSETS",
+      items: [
+        { label: "Assets & IT", to: "/company/assets", icon: <Laptop size={18} /> },
+      ],
+    },
+    {
+      title: "Offboarding",
+      moduleCode: "OFFBOARDING",
+      items: [
+        { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} /> },
+      ],
+    },
+    {
+      title: "Reports",
+      moduleCode: "REPORTS",
+      items: [
+        { label: "HR Analytics", to: "/company/reports", icon: <BarChart3 size={18} /> },
+      ],
+    },
+    {
+      title: "Administration",
+      items: [
+        { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },
+        { label: "User Management", to: "/company/users", icon: <Users size={18} /> },
+        { label: "Role Management", to: "/company/roles", icon: <Shield size={18} /> },
+        { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
+        { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
+        { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
+      ],
+    },
   ];
 
-  const navItems = mode === "superadmin" ? superAdminNav : companyNav;
+  const navGroups =
+    mode === "superadmin"
+      ? superAdminGroups
+      : companyGroups.filter((g) => hasModule(g.moduleCode));
 
   const handleLogout = async () => {
     await logout();
@@ -158,27 +247,39 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
           )}
         </div>
 
-        <nav className="py-3 flex-grow-1 overflow-auto">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              title={collapsed ? item.label : undefined}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
-            >
-              <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
+        <nav className="py-2 flex-grow-1 overflow-auto">
+          {navGroups.map((group, gIdx) => (
+            <div key={group.title} className={gIdx > 0 ? "mt-2 pt-2 border-top border-white border-opacity-10" : ""}>
               {!collapsed && (
-                <>
-                  <span className="flex-grow-1 text-truncate">{item.label}</span>
-                  {item.upcoming && (
-                    <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
-                      Soon
-                    </span>
+                <div className="r2s-nav-group-label">
+                  <span>{group.title}</span>
+                  {group.moduleCode && (
+                    <span className="r2s-module-tag">{group.moduleCode}</span>
                   )}
-                </>
+                </div>
               )}
-            </NavLink>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  title={collapsed ? `${item.label} (${group.title})` : undefined}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
+                >
+                  <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
+                  {!collapsed && (
+                    <>
+                      <span className="flex-grow-1 text-truncate">{item.label}</span>
+                      {item.upcoming && (
+                        <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
+                          Soon
+                        </span>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 
