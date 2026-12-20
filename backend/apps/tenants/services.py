@@ -248,75 +248,76 @@ class TenantRegistrationService:
             employee_limit=max(int(employee_count or 10), 1),
         )
 
-        Branch.objects.create(
-            tenant=tenant,
-            name="Head Office",
-            code="HQ",
-            country="India",
-            is_head_office=True,
-            is_active=True,
-        )
+        with tenant_context(tenant.id):
+            Branch.objects.create(
+                tenant=tenant,
+                name="Head Office",
+                code="HQ",
+                country="India",
+                is_head_office=True,
+                is_active=True,
+            )
 
-        subscription = SubscriptionService.create_subscription(
-            tenant=tenant,
-            plan=plan,
-            billing_cycle=Subscription.BillingCycle.MONTHLY,
-            employee_count=max(int(employee_count or 10), 1),
-            start_as_trial=True,
-            trial_days=14,
-            grace_period_days=0,
-            enabled_modules_override=resolved_modules,
-        )
+            subscription = SubscriptionService.create_subscription(
+                tenant=tenant,
+                plan=plan,
+                billing_cycle=Subscription.BillingCycle.MONTHLY,
+                employee_count=max(int(employee_count or 10), 1),
+                start_as_trial=True,
+                trial_days=14,
+                grace_period_days=0,
+                enabled_modules_override=resolved_modules,
+            )
 
-        admin_user = User.objects.create_user(
-            email=clean_email,
-            password=password,
-            first_name=clean_first,
-            last_name=clean_last,
-            phone=clean_phone,
-            is_super_admin=False,
-            is_active=True,
-            email_verified=True,
-            status=User.Status.ACTIVE,
-        )
-        TenantMembership.objects.create(
-            user=admin_user,
-            tenant=tenant,
-            is_default=True,
-            is_active=True,
-        )
-        company_admin_role = Role.objects.get(tenant=None, code="COMPANY_ADMIN")
-        UserRole.objects.create(
-            tenant=tenant,
-            user=admin_user,
-            role=company_admin_role,
-            assigned_by=admin_user,
-        )
+            admin_user = User.objects.create_user(
+                email=clean_email,
+                password=password,
+                first_name=clean_first,
+                last_name=clean_last,
+                phone=clean_phone,
+                is_super_admin=False,
+                is_active=True,
+                email_verified=True,
+                status=User.Status.ACTIVE,
+            )
+            TenantMembership.objects.create(
+                user=admin_user,
+                tenant=tenant,
+                is_default=True,
+                is_active=True,
+            )
+            company_admin_role = Role.objects.get(tenant=None, code="COMPANY_ADMIN")
+            UserRole.objects.create(
+                tenant=tenant,
+                user=admin_user,
+                role=company_admin_role,
+                assigned_by=admin_user,
+            )
 
-        NotificationService.send_trial_registration_welcome(
-            user=admin_user,
-            company_name=tenant.company_name,
-            tenant_code=tenant.tenant_code,
-            trial_end_date=subscription.trial_end_date or subscription.end_date,
-            enabled_modules=resolved_modules,
-            tenant_id=tenant.id,
-        )
+            NotificationService.send_trial_registration_welcome(
+                user=admin_user,
+                company_name=tenant.company_name,
+                tenant_code=tenant.tenant_code,
+                trial_end_date=subscription.trial_end_date or subscription.end_date,
+                enabled_modules=resolved_modules,
+                tenant_id=tenant.id,
+            )
 
-        AuditService.log(
-            action="TRIAL_COMPANY_REGISTERED",
-            module="Tenants",
-            user=admin_user,
-            tenant=tenant,
-            request=request,
-            record_reference=tenant.tenant_code,
-            success=True,
-            details={
-                "company_name": tenant.company_name,
-                "email": clean_email,
-                "trial_end_date": str(subscription.trial_end_date),
-                "enabled_modules": resolved_modules,
-            },
-        )
+            AuditService.log(
+                action="TRIAL_COMPANY_REGISTERED",
+                module="Tenants",
+                user=admin_user,
+                tenant=tenant,
+                request=request,
+                record_reference=tenant.tenant_code,
+                success=True,
+                details={
+                    "company_name": tenant.company_name,
+                    "email": clean_email,
+                    "trial_end_date": str(subscription.trial_end_date),
+                    "enabled_modules": resolved_modules,
+                },
+            )
 
         return {
             "tenant": tenant,

@@ -71,7 +71,7 @@ api.interceptors.response.use(
         processQueue(refreshError, null);
         localStorage.removeItem("r2s_access_token");
         localStorage.removeItem("r2s_refresh_token");
-        window.location.href = "/login";
+        window.location.href = `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/login`;
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

@@ -1,0 +1,28 @@
+(hrms_routes) {
+    redir /hrms /hrms/ 308
+
+    handle_path /hrms/* {
+        @backend path /api/* /admin/* /static/* /media/*
+        handle @backend {
+            reverse_proxy 127.0.0.1:8001 {
+                header_up X-Forwarded-Proto {scheme}
+                header_up X-Forwarded-Host {host}
+            }
+        }
+        handle {
+            root * C:/Users/Administrator/Documents/antigravity_projects/r2s_hrms/R2S_HRM/frontend/dist
+            encode zstd gzip
+            try_files {path} /index.html
+            file_server
+        }
+    }
+}
+
+r2techsolutions.in {
+    import hrms_routes
+}
+
+:80 {
+    import hrms_routes
+}
+
