@@ -45,10 +45,17 @@ class CandidateApplication(TenantScopedModel):
         HIRED = "Hired", "Hired"
         REJECTED = "Rejected", "Rejected"
 
+    class Gender(models.TextChoices):
+        MALE = "Male", "Male"
+        FEMALE = "Female", "Female"
+        OTHER = "Other", "Other"
+        PREFER_NOT_TO_SAY = "Prefer not to say", "Prefer not to say"
+
     job_posting = models.ForeignKey(JobPosting, on_delete=models.CASCADE, related_name="candidates")
     full_name = models.CharField(max_length=150)
     email = models.EmailField()
     phone = models.CharField(max_length=30, blank=True)
+    gender = models.CharField(max_length=30, choices=Gender.choices, blank=True, default="")
     experience_years = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("0.0"))
     current_ctc = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     expected_ctc = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))

@@ -337,9 +337,6 @@ export const HomePage: React.FC = () => {
             <a href="#trial-flow" className="r2s-public-navlink">
               14-Day Trial Flow
             </a>
-            <Link to="/login" className="r2s-public-navlink">
-              Sign In
-            </Link>
           </nav>
 
           <div className="d-flex align-items-center gap-2">
@@ -355,7 +352,7 @@ export const HomePage: React.FC = () => {
               <>
                 <Link
                   to="/login"
-                  className="btn btn-sm px-3 py-2 fw-medium d-none d-sm-inline-flex text-white"
+                  className="btn btn-sm px-3 py-2 fw-medium d-inline-flex text-white"
                   style={{
                     border: "1px solid rgba(255, 255, 255, 0.28)",
                     backgroundColor: "rgba(255, 255, 255, 0.08)",

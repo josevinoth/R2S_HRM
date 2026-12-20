@@ -46,6 +46,7 @@ import { LoansAdvancesPage } from "./pages/company/LoansAdvancesPage";
 import { StatutoryConfigPage } from "./pages/company/StatutoryConfigPage";
 import { StatutoryReportsPage } from "./pages/company/StatutoryReportsPage";
 import { MyPayslipsPage } from "./pages/company/MyPayslipsPage";
+import { JobOpeningsPage } from "./pages/company/JobOpeningsPage";
 import { RecruitmentPage } from "./pages/company/RecruitmentPage";
 import { PerformancePage } from "./pages/company/PerformancePage";
 import { ExpensesPage } from "./pages/company/ExpensesPage";
@@ -124,7 +125,9 @@ export const App: React.FC = () => (
           <Route path="payroll/loans" element={<ProtectedRoute requiredModule="PAYROLL"><LoansAdvancesPage /></ProtectedRoute>} />
           <Route path="payroll/statutory" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryConfigPage /></ProtectedRoute>} />
           <Route path="payroll/reports" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryReportsPage /></ProtectedRoute>} />
-          <Route path="recruitment" element={<ProtectedRoute requiredModule="RECRUITMENT"><RecruitmentPage /></ProtectedRoute>} />
+          <Route path="recruitment" element={<Navigate to="/company/recruitment/jobs" replace />} />
+          <Route path="recruitment/jobs" element={<ProtectedRoute requiredModule="RECRUITMENT"><JobOpeningsPage /></ProtectedRoute>} />
+          <Route path="recruitment/tracking" element={<ProtectedRoute requiredModule="RECRUITMENT"><RecruitmentPage /></ProtectedRoute>} />
           <Route path="performance" element={<ProtectedRoute requiredModule="PERFORMANCE"><PerformancePage /></ProtectedRoute>} />
           <Route path="expenses" element={<ProtectedRoute requiredModule="EXPENSES"><ExpensesPage /></ProtectedRoute>} />
           <Route path="assets" element={<ProtectedRoute requiredModule="ASSETS"><AssetsPage /></ProtectedRoute>} />

@@ -151,7 +151,8 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       title: "Recruitment",
       moduleCode: "RECRUITMENT",
       items: [
-        { label: "Recruitment (ATS)", to: "/company/recruitment", icon: <Briefcase size={18} /> },
+        { label: "Job Openings", to: "/company/recruitment/jobs", icon: <Briefcase size={18} /> },
+        { label: "Applicant Tracking", to: "/company/recruitment/tracking", icon: <Users size={18} /> },
       ],
     },
     {

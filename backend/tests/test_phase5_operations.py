@@ -58,19 +58,63 @@ def test_phase5_recruitment_performance_expenses_analytics_and_support(phase5_te
     client_a = _auth("alice_p5@alpha.com", "Password123!")
     sa_client = _auth("sa_p5@r2shrms.com", "Password123!")
 
-    # 1. Recruitment ATS
+    # 1. Recruitment ATS (including auto-generated JO_10000+id job code & directory interview panel)
     job = client_a.post(
         "/api/v1/company/ops/jobs/",
         {"title": "Backend Engineer", "code": "BE-01", "location": "Bengaluru"},
         format="json",
     )
     assert job.status_code == 201
+    auto_job = client_a.post(
+        "/api/v1/company/ops/jobs/",
+        {
+            "title": "Design Engineer",
+            "location": "Chennai",
+            "description": "3+ years CAD, SolidWorks & GD&T experience.",
+        },
+        format="json",
+    )
+    assert auto_job.status_code == 201
+    assert auto_job.data["code"] == f"JO_{10000 + auto_job.data['id']}"
+    assert "SolidWorks" in auto_job.data["description"]
+
     cand = client_a.post(
         "/api/v1/company/ops/candidates/",
-        {"job_posting": job.data["id"], "full_name": "Ananya Iyer", "email": "ananya@example.com"},
+        {
+            "job_posting": job.data["id"],
+            "full_name": "Ananya Iyer",
+            "email": "ananya@example.com",
+            "gender": "Female",
+            "experience_years": "4.5",
+        },
         format="json",
     )
     assert cand.status_code == 201
+    assert cand.data["gender"] == "Female"
+
+    # Employee directory panelists from Tenant A work; foreign Tenant B employee ID is rejected (400)
+    with tenant_context(phase5_tenants["tenant_b"].id):
+        foreign_emp = Employee.objects.create(
+            tenant=phase5_tenants["tenant_b"], employee_code="B-PANEL", first_name="Foreign", last_name="Lead", email="fp@beta.com"
+        )
+    panel_emp = client_a.post(
+        "/api/v1/company/hr/employees/",
+        {"employee_code": "A-PANEL", "first_name": "Vikram", "last_name": "Menon", "email": "vikram@alpha.com", "employment_status": "Active"},
+        format="json",
+    ).data["data"]
+    bad_iv = client_a.post(
+        f"/api/v1/company/ops/candidates/{cand.data['id']}/schedule-interview/",
+        {"interview_date": "2026-12-22T10:00:00Z", "interview_panel_ids": [foreign_emp.id]},
+        format="json",
+    )
+    assert bad_iv.status_code == 400
+    ok_iv = client_a.post(
+        f"/api/v1/company/ops/candidates/{cand.data['id']}/schedule-interview/",
+        {"interview_date": "2026-12-22T10:00:00Z", "interview_panel_ids": [panel_emp["id"]]},
+        format="json",
+    )
+    assert ok_iv.status_code == 200
+    assert "Vikram Menon (A-PANEL)" in ok_iv.data["data"]["interview_panel"]
     mv = client_a.post(
         f"/api/v1/company/ops/candidates/{cand.data['id']}/move-stage/",
         {"stage": "Hired"},
