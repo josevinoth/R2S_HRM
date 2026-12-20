@@ -1,0 +1,130 @@
+{
+  "videos": [
+    {
+      "module_code": "CORE_HR",
+      "title": "Core HR & Employee Directory",
+      "subtitle": "Organisation Setup, Auto-Codes, Org Chart, Employee Master & Onboarding",
+      "status": "ready",
+      "video_url": "/demo-videos/core-hr.mp4",
+      "duration_seconds": 90.7,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "ATTENDANCE",
+      "title": "Attendance, Shifts & Timesheets",
+      "subtitle": "Web Punch-In/Out, Shift Roster Grid, Holidays, Regularization & Timesheets",
+      "status": "ready",
+      "video_url": "/demo-videos/attendance.mp4",
+      "duration_seconds": 46.1,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "LEAVE",
+      "title": "Leave & Comp-Off Management",
+      "subtitle": "Leave Types, Balances, Holiday/Weekend Exclusion, Approvals & Comp-Off Credits",
+      "status": "ready",
+      "video_url": "/demo-videos/leave.mp4",
+      "duration_seconds": 43.8,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "PAYROLL",
+      "title": "Indian Payroll, Statutory & Loans",
+      "subtitle": "Effective-Dated PF/ESI/PT/TDS Rules, CTC, Loan EMI & A4 Payslips",
+      "status": "ready",
+      "video_url": "/demo-videos/payroll.mp4",
+      "duration_seconds": 51.6,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "RECRUITMENT",
+      "title": "Recruitment & Onboarding",
+      "subtitle": "Job Openings (JO_10000+ID), Candidate Pipeline, Directory Panels & Conversion",
+      "status": "ready",
+      "video_url": "/demo-videos/recruitment.mp4",
+      "duration_seconds": 45.6,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "ESS",
+      "title": "Employee Self-Service & HR Letters",
+      "subtitle": "Personal Profile, Attendance, Leaves, Published Payslips & Official HR Letters",
+      "status": "ready",
+      "video_url": "/demo-videos/ess.mp4",
+      "duration_seconds": 42.9,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "PERFORMANCE",
+      "title": "Performance & OKRs",
+      "subtitle": "Appraisal Cycles, Weighted Employee Goals & Self/Manager Evaluations",
+      "status": "ready",
+      "video_url": "/demo-videos/performance.mp4",
+      "duration_seconds": 38.4,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "EXPENSES",
+      "title": "Expenses & Reimbursements",
+      "subtitle": "Travel & Expense Claims, Receipt Uploads & Finance Approvals",
+      "status": "ready",
+      "video_url": "/demo-videos/expenses.mp4",
+      "duration_seconds": 28.9,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "ASSETS",
+      "title": "Assets & IT Allocation",
+      "subtitle": "IT Asset Inventory, Employee Assignment & Clearance Lifecycle",
+      "status": "ready",
+      "video_url": "/demo-videos/assets.mp4",
+      "duration_seconds": 25.7,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "OFFBOARDING",
+      "title": "Offboarding & F&F Settlement",
+      "subtitle": "Exit Workflow, Mandatory Asset Clearance Gate, Gratuity & F&F Settlement",
+      "status": "ready",
+      "video_url": "/demo-videos/offboarding.mp4",
+      "duration_seconds": 29.8,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "LEARNING",
+      "title": "Learning & Certifications (LMS)",
+      "subtitle": "Mandatory Training Courses, Progress Tracking & Automated Certificates",
+      "status": "ready",
+      "video_url": "/demo-videos/learning.mp4",
+      "duration_seconds": 26.9,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "REPORTS",
+      "title": "HR Analytics & Reports",
+      "subtitle": "Department Headcount Chart, Monthly Payroll Trend & Hiring Funnel",
+      "status": "ready",
+      "video_url": "/demo-videos/reports.mp4",
+      "duration_seconds": 34.3,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "ADMIN",
+      "title": "Company Admin, RBAC & Workflows",
+      "subtitle": "Company Dashboard, User Accounts, Granular Roles & Multi-Level Workflows",
+      "status": "ready",
+      "video_url": "/demo-videos/admin.mp4",
+      "duration_seconds": 80.1,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    },
+    {
+      "module_code": "FULL_TOUR",
+      "title": "Complete R2S HR Walkthrough (Full Launch Video)",
+      "subtitle": "Full end-to-end 1920x1080 product demonstration across all modules",
+      "status": "ready",
+      "video_url": "/demo-videos/full-product-tour.mp4",
+      "duration_seconds": 583.7,
+      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+    }
+  ]
+}

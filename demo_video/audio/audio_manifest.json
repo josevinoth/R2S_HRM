@@ -1,0 +1,138 @@
+{
+  "brand_name": "R2S",
+  "brand_spoken": "R two S",
+  "tts_voice": "en-GB-SoniaNeural",
+  "tts_rate": "-4%",
+  "total_narration_seconds": 561.25,
+  "total_words": 1098,
+  "average_wpm": 117.4,
+  "bgm_file": "assets\\corporate_bgm.mp3",
+  "scenes": [
+    {
+      "id": "01",
+      "slug": "opening_brand",
+      "module": "Opening Introduction",
+      "audio_file": "scene_01_opening_brand.mp3",
+      "duration_seconds": 36.5,
+      "word_count": 72,
+      "wpm": 118.4
+    },
+    {
+      "id": "02",
+      "slug": "company_dashboard",
+      "module": "A. Company Dashboard",
+      "audio_file": "scene_02_company_dashboard.mp3",
+      "duration_seconds": 38.35,
+      "word_count": 81,
+      "wpm": 126.7
+    },
+    {
+      "id": "03",
+      "slug": "organisation_management",
+      "module": "B. Organisation Management",
+      "audio_file": "scene_03_organisation_management.mp3",
+      "duration_seconds": 40.03,
+      "word_count": 73,
+      "wpm": 109.4
+    },
+    {
+      "id": "04",
+      "slug": "employee_management",
+      "module": "C. Employee Management",
+      "audio_file": "scene_04_employee_management.mp3",
+      "duration_seconds": 47.47,
+      "word_count": 95,
+      "wpm": 120.1
+    },
+    {
+      "id": "05",
+      "slug": "recruitment_onboarding",
+      "module": "D. Recruitment & Onboarding",
+      "audio_file": "scene_05_recruitment_onboarding.mp3",
+      "duration_seconds": 44.02,
+      "word_count": 85,
+      "wpm": 115.9
+    },
+    {
+      "id": "06",
+      "slug": "attendance_shifts",
+      "module": "E. Attendance & Shift Management",
+      "audio_file": "scene_06_attendance_shifts.mp3",
+      "duration_seconds": 44.52,
+      "word_count": 87,
+      "wpm": 117.3
+    },
+    {
+      "id": "07",
+      "slug": "leave_management",
+      "module": "F. Leave Management",
+      "audio_file": "scene_07_leave_management.mp3",
+      "duration_seconds": 42.24,
+      "word_count": 81,
+      "wpm": 115.1
+    },
+    {
+      "id": "08",
+      "slug": "payroll_management",
+      "module": "G. Indian Payroll Management",
+      "audio_file": "scene_08_payroll_management.mp3",
+      "duration_seconds": 49.99,
+      "word_count": 97,
+      "wpm": 116.4
+    },
+    {
+      "id": "09",
+      "slug": "employee_self_service",
+      "module": "H. Employee Self-Service (ESS)",
+      "audio_file": "scene_09_employee_self_service.mp3",
+      "duration_seconds": 41.33,
+      "word_count": 85,
+      "wpm": 123.4
+    },
+    {
+      "id": "10",
+      "slug": "performance_management",
+      "module": "I. Performance Management",
+      "audio_file": "scene_10_performance_management.mp3",
+      "duration_seconds": 36.77,
+      "word_count": 62,
+      "wpm": 101.2
+    },
+    {
+      "id": "11",
+      "slug": "operations_lifecycle",
+      "module": "Lifecycle Suite: Expenses, Assets, LMS & Offboarding",
+      "audio_file": "scene_11_operations_lifecycle.mp3",
+      "duration_seconds": 41.74,
+      "word_count": 79,
+      "wpm": 113.6
+    },
+    {
+      "id": "12",
+      "slug": "reports_analytics",
+      "module": "J. Reports & Analytics",
+      "audio_file": "scene_12_reports_analytics.mp3",
+      "duration_seconds": 32.74,
+      "word_count": 62,
+      "wpm": 113.6
+    },
+    {
+      "id": "13",
+      "slug": "admin_access_control",
+      "module": "K. Administration, RBAC & Workflows",
+      "audio_file": "scene_13_admin_access_control.mp3",
+      "duration_seconds": 38.45,
+      "word_count": 76,
+      "wpm": 118.6
+    },
+    {
+      "id": "14",
+      "slug": "closing_brand",
+      "module": "Closing Sequence",
+      "audio_file": "scene_14_closing_brand.mp3",
+      "duration_seconds": 27.1,
+      "word_count": 63,
+      "wpm": 139.5
+    }
+  ]
+}

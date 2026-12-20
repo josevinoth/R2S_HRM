@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Building2,
@@ -35,6 +35,7 @@ import {
   GraduationCap,
   FileClock,
   GitMerge,
+  PlayCircle,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -58,7 +59,12 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
   const { user, tenant, logout, hasModule } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const [pinnedOpen, setPinnedOpen] = useState<boolean>(() => {
     return localStorage.getItem("r2s_sidebar_pinned") === "true";
   });
@@ -206,6 +212,12 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
         { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
         { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
+      ],
+    },
+    {
+      title: "Help & Learning",
+      items: [
+        { label: "Module Demo Videos", to: "/company/help", icon: <PlayCircle size={18} /> },
       ],
     },
   ];

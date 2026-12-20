@@ -60,6 +60,7 @@ import { TimesheetsPage } from "./pages/company/TimesheetsPage";
 import { TrainingLmsPage } from "./pages/company/TrainingLmsPage";
 import { HRLettersPage } from "./pages/company/HRLettersPage";
 import { WorkflowsPage } from "./pages/company/WorkflowsPage";
+import { HelpVideosPage } from "./pages/company/HelpVideosPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -145,6 +146,7 @@ export const App: React.FC = () => (
           <Route path="roles" element={<CompanyRolesPage />} />
           <Route path="subscription" element={<CompanySubscriptionPage />} />
           <Route path="settings" element={<AccountSettingsPage />} />
+          <Route path="help" element={<HelpVideosPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
