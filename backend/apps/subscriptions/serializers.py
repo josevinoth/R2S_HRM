@@ -66,11 +66,34 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
 class InvoiceSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="tenant.company_name", read_only=True)
+    legal_company_name = serializers.CharField(source="tenant.legal_company_name", read_only=True)
     tenant_code = serializers.CharField(source="tenant.tenant_code", read_only=True)
     company_email = serializers.CharField(source="tenant.company_email", read_only=True)
+    company_phone = serializers.CharField(source="tenant.company_phone", read_only=True)
     company_address = serializers.CharField(source="tenant.registered_address", read_only=True)
+    company_city = serializers.CharField(source="tenant.city", read_only=True)
+    company_state = serializers.CharField(source="tenant.state", read_only=True)
+    company_country = serializers.CharField(source="tenant.country", read_only=True)
+    company_pincode = serializers.CharField(source="tenant.pincode", read_only=True)
     plan_name = serializers.CharField(source="subscription.subscription_plan.plan_name", read_only=True)
+    plan_code = serializers.CharField(source="subscription.subscription_plan.plan_code", read_only=True)
     billing_cycle = serializers.CharField(source="subscription.billing_cycle", read_only=True)
+    platform_name = serializers.SerializerMethodField()
+    platform_support_email = serializers.SerializerMethodField()
+
+    def _platform_cfg(self):
+        if not hasattr(self, "_cached_platform_cfg"):
+            from apps.tenants.models import PlatformConfiguration
+            self._cached_platform_cfg = PlatformConfiguration.objects.first()
+        return self._cached_platform_cfg
+
+    def get_platform_name(self, obj):
+        cfg = self._platform_cfg()
+        return cfg.platform_name if cfg else "R2S HRMS Cloud"
+
+    def get_platform_support_email(self, obj):
+        cfg = self._platform_cfg()
+        return cfg.support_email if cfg else "support@r2shrms.com"
 
     class Meta:
         model = Invoice
@@ -80,11 +103,20 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "tenant",
             "tenant_code",
             "company_name",
+            "legal_company_name",
             "company_email",
+            "company_phone",
             "company_address",
+            "company_city",
+            "company_state",
+            "company_country",
+            "company_pincode",
             "subscription",
             "plan_name",
+            "plan_code",
             "billing_cycle",
+            "platform_name",
+            "platform_support_email",
             "billing_period_start",
             "billing_period_end",
             "employee_count",

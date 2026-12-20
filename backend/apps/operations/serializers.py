@@ -14,6 +14,7 @@ from apps.operations.models import (
 
 
 class JobPostingSerializer(serializers.ModelSerializer):
+    code = serializers.CharField(max_length=30, required=False, allow_blank=True)
     department_name = serializers.CharField(source="department.name", read_only=True, default=None)
     designation_title = serializers.CharField(source="designation.title", read_only=True, default=None)
     candidate_count = serializers.SerializerMethodField()
@@ -39,7 +40,7 @@ class CandidateApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = CandidateApplication
         fields = [
-            "id", "job_posting", "job_title", "full_name", "email", "phone",
+            "id", "job_posting", "job_title", "full_name", "email", "phone", "gender",
             "experience_years", "current_ctc", "expected_ctc", "stage",
             "interview_date", "interview_panel", "interview_mode", "interview_feedback",
             "resume", "converted_employee", "converted_employee_code",

@@ -56,8 +56,25 @@ class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         return JobPosting.objects.filter(tenant=self.request.tenant).select_related("department", "designation")
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        job = serializer.save(tenant=self.request.tenant, posted_by=self.request.user)
+        raw_code = (serializer.validated_data.get("code") or "").strip().upper()
+        if raw_code:
+            job = serializer.save(tenant=self.request.tenant, posted_by=self.request.user, code=raw_code)
+        else:
+            job = serializer.save(
+                tenant=self.request.tenant,
+                posted_by=self.request.user,
+                code=f"__TMP_{uuid.uuid4().hex[:12]}",
+            )
+            num = 10000 + job.id
+            candidate_code = f"JO_{num}"
+            while JobPosting.objects.filter(tenant=self.request.tenant, code=candidate_code).exclude(pk=job.pk).exists():
+                num += 1
+                candidate_code = f"JO_{num}"
+            job.code = candidate_code
+            job.save(update_fields=["code", "updated_at"])
+
         AuditService.log(
             action="JOB_POSTING_CREATED",
             module="Recruitment",
@@ -116,8 +133,40 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         interview_date = request.data.get("interview_date")
         if not interview_date:
             return Response({"success": False, "error": {"message": "interview_date is required."}}, status=400)
+
+        panel_names = []
+        raw_ids = request.data.get("interview_panel_ids")
+        if isinstance(raw_ids, list) and raw_ids:
+            try:
+                clean_ids = [int(x) for x in raw_ids]
+            except (TypeError, ValueError):
+                return Response(
+                    {"success": False, "error": {"message": "Invalid employee ID in interview_panel_ids."}},
+                    status=400,
+                )
+            emps = list(Employee.objects.filter(tenant=request.tenant, pk__in=clean_ids))
+            if len(emps) != len(set(clean_ids)):
+                return Response(
+                    {"success": False, "error": {"message": "One or more selected panelists were not found in this company."}},
+                    status=400,
+                )
+            emp_by_id = {e.id: e for e in emps}
+            for eid in clean_ids:
+                e = emp_by_id.get(eid)
+                if e:
+                    label = f"{e.full_name} ({e.employee_code})"
+                    if label not in panel_names:
+                        panel_names.append(label)
+
+        free_panel = (request.data.get("interview_panel") or "").strip()
+        if panel_names:
+            cand.interview_panel = ", ".join(panel_names)
+        elif free_panel:
+            cand.interview_panel = free_panel
+        else:
+            cand.interview_panel = cand.interview_panel or ""
+
         cand.interview_date = interview_date
-        cand.interview_panel = (request.data.get("interview_panel") or cand.interview_panel or "").strip()
         cand.interview_mode = request.data.get("interview_mode", cand.interview_mode or "Video")
         if "interview_feedback" in request.data:
             cand.interview_feedback = request.data["interview_feedback"]
@@ -166,6 +215,7 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
                         "last_name": last_name,
                         "email": cand.email,
                         "phone": cand.phone,
+                        "gender": cand.gender,
                         "department": cand.job_posting.department,
                         "designation": cand.job_posting.designation,
                         "employment_type": cand.job_posting.employment_type or Employee.EmploymentType.FULL_TIME,
