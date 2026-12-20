@@ -82,9 +82,20 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-4 pt-3 border-top d-flex align-items-center justify-content-center gap-2 text-muted small">
-            <ShieldCheck size={16} className="text-success" />
-            <span>Tenant-isolated &amp; JWT secured</span>
+          <div className="mt-3 text-center small">
+            New to R2S HRMS?{" "}
+            <Link to="/register" className="fw-semibold text-decoration-none">
+              Register Company (14-Day Free Trial)
+            </Link>
+          </div>
+
+          <div className="mt-3 pt-3 border-top d-flex align-items-center justify-content-between text-muted small">
+            <span className="d-inline-flex align-items-center gap-1">
+              <ShieldCheck size={16} className="text-success" /> Tenant-isolated &amp; JWT
+            </span>
+            <Link to="/" className="text-decoration-none text-muted">
+              ← Home
+            </Link>
           </div>
         </div>
       </div>

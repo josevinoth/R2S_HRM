@@ -59,7 +59,8 @@ class CompanyDashboardView(APIView):
                             "status": sub.subscription_status,
                             "billing_cycle": sub.billing_cycle,
                             "end_date": sub.end_date,
-                            "enabled_modules": sub.subscription_plan.enabled_modules,
+                            "trial_end_date": sub.trial_end_date,
+                            "enabled_modules": sub.resolved_enabled_modules,
                         }
                         if sub
                         else None

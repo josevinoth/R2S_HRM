@@ -10,11 +10,15 @@ from apps.accounts.views import (
     MeView,
     ResetPasswordView,
     RevokeSessionView,
+    TrialOptionsView,
+    TrialRegisterView,
     UserSessionListView,
 )
 
 urlpatterns = [
     path("login/", LoginView.as_view(), name="auth-login"),
+    path("trial-options/", TrialOptionsView.as_view(), name="auth-trial-options"),
+    path("register-trial/", TrialRegisterView.as_view(), name="auth-register-trial"),
     path("refresh/", CustomTokenRefreshView.as_view(), name="auth-refresh"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("forgot-password/", ForgotPasswordView.as_view(), name="auth-forgot-password"),

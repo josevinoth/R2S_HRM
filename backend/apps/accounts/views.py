@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -23,14 +24,17 @@ from apps.accounts.serializers import (
     LoginSerializer,
     LogoutSerializer,
     ResetPasswordSerializer,
+    TrialRegistrationSerializer,
     UserProfileSerializer,
     UserSessionSerializer,
 )
 from apps.audit.services import AuditService, get_client_ip
 from apps.notifications.services import NotificationService
 from apps.permissions.services import get_user_permissions
+from apps.subscriptions.models import Subscription
 from apps.subscriptions.services import SubscriptionService
 from apps.tenants.models import PlatformConfiguration
+from apps.tenants.services import DEMO_MODULE_CATALOG, TenantRegistrationService
 
 
 class LoginView(APIView):
@@ -122,6 +126,25 @@ class LoginView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
             active_tenant = default_m.tenant
+            if Subscription.objects.filter(tenant=active_tenant).exists() and not SubscriptionService.has_active_access(active_tenant):
+                LoginHistory.objects.create(
+                    user=user,
+                    email=email,
+                    tenant=active_tenant,
+                    ip_address=ip,
+                    user_agent=ua,
+                    success=False,
+                    failure_reason="Trial or subscription expired",
+                )
+                return Response(
+                    {
+                        "success": False,
+                        "error": {
+                            "message": "Your 14-day free trial or subscription has expired. Access is denied. Please contact R2S support or upgrade your subscription."
+                        },
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         # Reset failed login attempts
         user.failed_login_attempts = 0
@@ -157,7 +180,8 @@ class LoginView(APIView):
         )
 
         perms = get_user_permissions(user, active_tenant) if active_tenant else []
-        enabled_modules = SubscriptionService.get_enabled_modules(active_tenant) if active_tenant else []
+        active_sub = SubscriptionService.get_active_subscription(active_tenant) if active_tenant else None
+        enabled_modules = active_sub.resolved_enabled_modules if active_sub else []
         roles = []
         if active_tenant:
             roles = list(
@@ -178,6 +202,9 @@ class LoginView(APIView):
                         "currency": active_tenant.currency,
                         "timezone": active_tenant.timezone,
                         "status": active_tenant.status,
+                        "subscription_status": active_sub.subscription_status if active_sub else None,
+                        "trial_end_date": active_sub.trial_end_date if active_sub else None,
+                        "is_trial": bool(active_sub and active_sub.subscription_status == Subscription.Status.TRIAL),
                     }
                     if active_tenant
                     else None
@@ -375,8 +402,17 @@ class MeView(APIView):
 
     def get(self, request):
         tenant = getattr(request, "tenant", None)
+        if tenant and Subscription.objects.filter(tenant=tenant).exists() and not SubscriptionService.has_active_access(tenant):
+            return Response(
+                {
+                    "success": False,
+                    "error": {"message": "Your 14-day free trial or subscription has expired. Access is denied."},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
         perms = get_user_permissions(request.user, tenant) if tenant else []
-        enabled_modules = SubscriptionService.get_enabled_modules(tenant) if tenant else []
+        active_sub = SubscriptionService.get_active_subscription(tenant) if tenant else None
+        enabled_modules = active_sub.resolved_enabled_modules if active_sub else []
         roles = (
             list(request.user.user_roles.filter(tenant=tenant).values_list("role__code", flat=True))
             if tenant
@@ -394,6 +430,9 @@ class MeView(APIView):
                         "currency": tenant.currency,
                         "timezone": tenant.timezone,
                         "status": tenant.status,
+                        "subscription_status": active_sub.subscription_status if active_sub else None,
+                        "trial_end_date": active_sub.trial_end_date if active_sub else None,
+                        "is_trial": bool(active_sub and active_sub.subscription_status == Subscription.Status.TRIAL),
                     }
                     if tenant
                     else None
@@ -402,6 +441,62 @@ class MeView(APIView):
                 "permissions": perms,
                 "enabled_modules": enabled_modules,
             }
+        )
+
+
+class TrialOptionsView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        return Response(
+            {
+                "success": True,
+                "trial_days": 14,
+                "modules": DEMO_MODULE_CATALOG,
+                "default_selected": ["CORE_HR", "ATTENDANCE", "LEAVE"],
+            }
+        )
+
+
+class TrialRegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+    serializer_class = TrialRegistrationSerializer
+
+    def post(self, request):
+        serializer = TrialRegistrationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+
+        try:
+            res = TenantRegistrationService.register_trial_company(
+                company_name=d["company_name"],
+                first_name=d["first_name"],
+                last_name=d.get("last_name", ""),
+                email=d["email"],
+                phone=d["phone"],
+                employee_count=d["employee_count"],
+                password=d["password"],
+                selected_modules=d.get("selected_modules", []),
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            return Response(
+                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "success": True,
+                "message": "14-day free trial created! A welcome email with your login link has been sent.",
+                "tenant_code": res["tenant"].tenant_code,
+                "company_name": res["tenant"].company_name,
+                "email": res["admin_user"].email,
+                "trial_end_date": res["trial_end_date"],
+                "enabled_modules": res["enabled_modules"],
+                "login_url": res["login_url"],
+            },
+            status=status.HTTP_201_CREATED,
         )
 
 

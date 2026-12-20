@@ -43,6 +43,31 @@ class ChangePasswordSerializer(serializers.Serializer):
         return value
 
 
+class TrialRegistrationSerializer(serializers.Serializer):
+    company_name = serializers.CharField(max_length=255)
+    first_name = serializers.CharField(max_length=100)
+    last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    email = serializers.EmailField()
+    phone = serializers.CharField(max_length=30)
+    employee_count = serializers.IntegerField(min_value=1, max_value=50000, default=50)
+    password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True, min_length=8)
+    selected_modules = serializers.ListField(
+        child=serializers.CharField(max_length=40),
+        required=False,
+        default=list,
+    )
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
+        return attrs
+
+
 class TenantSummarySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     tenant_code = serializers.CharField()

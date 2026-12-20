@@ -34,7 +34,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="tenant.company_name", read_only=True)
     plan_name = serializers.CharField(source="subscription_plan.plan_name", read_only=True)
     plan_code = serializers.CharField(source="subscription_plan.plan_code", read_only=True)
-    enabled_modules = serializers.JSONField(source="subscription_plan.enabled_modules", read_only=True)
+    enabled_modules = serializers.JSONField(source="resolved_enabled_modules", read_only=True)
 
     class Meta:
         model = Subscription

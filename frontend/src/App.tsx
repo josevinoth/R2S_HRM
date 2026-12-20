@@ -5,6 +5,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 
+import { HomePage } from "./pages/public/HomePage";
 import { LoginPage } from "./pages/public/LoginPage";
 import { ForgotPasswordPage } from "./pages/public/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/public/ResetPasswordPage";
@@ -65,6 +66,8 @@ export const App: React.FC = () => (
       <BrowserRouter>
       <Routes>
         {/* Public */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/register" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -141,7 +144,7 @@ export const App: React.FC = () => (
           <Route path="settings" element={<AccountSettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
     </AuthProvider>
