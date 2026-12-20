@@ -67,6 +67,10 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 class InvoiceSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="tenant.company_name", read_only=True)
     tenant_code = serializers.CharField(source="tenant.tenant_code", read_only=True)
+    company_email = serializers.CharField(source="tenant.company_email", read_only=True)
+    company_address = serializers.CharField(source="tenant.registered_address", read_only=True)
+    plan_name = serializers.CharField(source="subscription.subscription_plan.plan_name", read_only=True)
+    billing_cycle = serializers.CharField(source="subscription.billing_cycle", read_only=True)
 
     class Meta:
         model = Invoice
@@ -76,7 +80,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "tenant",
             "tenant_code",
             "company_name",
+            "company_email",
+            "company_address",
             "subscription",
+            "plan_name",
+            "billing_cycle",
             "billing_period_start",
             "billing_period_end",
             "employee_count",
@@ -88,6 +96,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "status",
             "issued_at",
             "due_date",
+            "paid_at",
+            "payment_reference",
+            "payment_method",
         ]
 
 

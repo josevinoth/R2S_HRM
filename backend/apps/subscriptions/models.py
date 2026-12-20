@@ -115,6 +115,9 @@ class Invoice(TimeStampedModel):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ISSUED)
     issued_at = models.DateTimeField(auto_now_add=True)
     due_date = models.DateField()
+    paid_at = models.DateTimeField(null=True, blank=True)
+    payment_reference = models.CharField(max_length=100, blank=True)
+    payment_method = models.CharField(max_length=40, blank=True)
 
     class Meta:
         db_table = "saas_invoices"

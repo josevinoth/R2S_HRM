@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
+import { NotificationBell } from "../components/NotificationBell";
 import r2sLogo from "../assets/r2s-wordmark.svg";
 
 interface NavItem {
@@ -119,8 +120,9 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       items: [
         { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
         { label: "Timesheets", to: "/company/timesheets", icon: <FileClock size={18} /> },
-        { label: "Shifts & Holidays", to: "/company/shifts-holidays", icon: <CalendarClock size={18} /> },
+        { label: "Shifts", to: "/company/shifts", icon: <CalendarClock size={18} /> },
         { label: "Shift Roster", to: "/company/shift-roster", icon: <CalendarDays size={18} /> },
+        { label: "Holidays", to: "/company/holidays", icon: <CalendarDays size={18} /> },
       ],
     },
     {
@@ -136,6 +138,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       items: [
         { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} /> },
         { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
+        { label: "Loans & Advances", to: "/company/payroll/loans", icon: <IndianRupee size={18} /> },
         { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
         { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
         { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
@@ -325,6 +328,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
           </div>
 
           <div className="d-flex align-items-center gap-3">
+            <NotificationBell mode={mode} />
             <button
               type="button"
               onClick={toggleTheme}

@@ -1,3 +1,4 @@
+from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -5,22 +6,27 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import AuditService
 from apps.core.models import StatutoryConfiguration
 from apps.core.serializers import StatutoryConfigurationSerializer
 from apps.employees.models import Employee
+from apps.notifications.services import NotificationService
 from apps.payroll.models import (
     EmployeeCompensation,
+    EmployeeLoan,
     PayrollRun,
     Payslip,
     TaxDeclaration,
 )
 from apps.payroll.serializers import (
     EmployeeCompensationSerializer,
+    EmployeeLoanSerializer,
     PayrollRunSerializer,
     PayslipSerializer,
     TaxDeclarationSerializer,
 )
 from apps.payroll.services import PayrollService
+from apps.permissions.services import user_has_permission
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 
 
@@ -204,3 +210,118 @@ class ESSPayslipView(APIView):
             },
         )
         return Response({"success": True, "declaration": TaxDeclarationSerializer(decl).data})
+
+
+class EmployeeLoanViewSet(viewsets.ModelViewSet):
+    serializer_class = EmployeeLoanSerializer
+    permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
+    action_permission_map = {
+        "approve": "approve_payroll",
+        "reject": "approve_payroll",
+    }
+    permission_map = {
+        "GET": None,
+        "POST": None,
+        "PATCH": "process_payroll",
+        "DELETE": "process_payroll",
+    }
+    filterset_fields = ["employee", "loan_type", "status"]
+
+    def get_queryset(self):
+        qs = (
+            EmployeeLoan.objects.filter(tenant=self.request.tenant)
+            .select_related("employee")
+            .prefetch_related("repayments")
+        )
+        if not user_has_permission(self.request.user, self.request.tenant, "view_payroll"):
+            return qs.filter(employee__user=self.request.user)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy()
+        if not data.get("employee"):
+            emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+            if emp:
+                data["employee"] = emp.id
+        principal = Decimal(str(data.get("principal_amount", "0")))
+        tenure = max(1, int(data.get("tenure_months", 6)))
+        if not data.get("monthly_emi") and principal > Decimal("0"):
+            data["monthly_emi"] = str((principal / Decimal(str(tenure))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        if not data.get("start_deduction_date"):
+            data["start_deduction_date"] = timezone.localdate().isoformat()
+
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        emp = serializer.validated_data["employee"]
+        if emp.tenant_id != request.tenant.id:
+            return Response(
+                {"success": False, "error": {"message": "Cross-tenant loan request is prohibited."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        count = EmployeeLoan.objects.filter(tenant=request.tenant).count() + 1
+        loan_num = f"LN-{timezone.localdate().strftime('%Y%m')}-{count:04d}"
+        loan = serializer.save(
+            tenant=request.tenant,
+            loan_number=loan_num,
+            outstanding_balance=serializer.validated_data["principal_amount"],
+        )
+        AuditService.log(
+            action="LOAN_REQUESTED",
+            module="Payroll",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=loan_num,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(loan).data}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        loan = self.get_object()
+        if loan.status != EmployeeLoan.Status.PENDING:
+            return Response({"success": False, "error": {"message": "Only Pending loans can be approved."}}, status=400)
+        loan.status = EmployeeLoan.Status.ACTIVE
+        loan.approved_by = request.user
+        loan.approved_at = timezone.now()
+        loan.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+        if loan.employee.user:
+            NotificationService.create_in_app(
+                user=loan.employee.user,
+                tenant=request.tenant,
+                title=f"Loan Approved ({loan.loan_number})",
+                message=f"Your {loan.loan_type} of ₹{loan.principal_amount} is active (EMI ₹{loan.monthly_emi}/mo).",
+                category="Account",
+            )
+        AuditService.log(
+            action="LOAN_APPROVED",
+            module="Payroll",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=loan.loan_number,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(loan).data})
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        loan = self.get_object()
+        if loan.status != EmployeeLoan.Status.PENDING:
+            return Response({"success": False, "error": {"message": "Only Pending loans can be rejected."}}, status=400)
+        loan.status = EmployeeLoan.Status.REJECTED
+        loan.approved_by = request.user
+        loan.approved_at = timezone.now()
+        loan.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+        AuditService.log(
+            action="LOAN_REJECTED",
+            module="Payroll",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=loan.loan_number,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(loan).data})

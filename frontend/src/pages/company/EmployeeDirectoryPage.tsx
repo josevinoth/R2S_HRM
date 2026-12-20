@@ -2,11 +2,16 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, Plus, Search, Upload, UserCheck, UserPlus, Users, Clock } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
 import { StatusBadge } from "../../components/StatusBadge";
 import { PhoneInput } from "../../components/PhoneInput";
+import { UserAccessPanel } from "../../components/UserAccessPanel";
 
 export const EmployeeDirectoryPage: React.FC = () => {
+  const { hasPermission } = useAuth();
+  const canManageUsers = hasPermission("manage_users");
+  const [activeTab, setActiveTab] = useState<"directory" | "access">("directory");
   const [employees, setEmployees] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [departments, setDepartments] = useState<any[]>([]);
@@ -149,14 +154,44 @@ export const EmployeeDirectoryPage: React.FC = () => {
           <p className="text-muted small mb-0">Manage workforce profiles, onboarding, and lifecycle</p>
         </div>
         <div className="d-flex gap-2">
-          <button onClick={handleOpenBulkImport} className="btn btn-outline-primary d-flex align-items-center gap-2">
-            <Upload size={16} /> Bulk CSV Import
-          </button>
-          <button onClick={() => setShowAdd(!showAdd)} className="btn btn-primary d-flex align-items-center gap-2">
-            <Plus size={16} /> Add Employee
-          </button>
+          {activeTab === "directory" && (
+            <>
+              <button onClick={handleOpenBulkImport} className="btn btn-outline-primary d-flex align-items-center gap-2">
+                <Upload size={16} /> Bulk CSV Import
+              </button>
+              <button onClick={() => setShowAdd(!showAdd)} className="btn btn-primary d-flex align-items-center gap-2">
+                <Plus size={16} /> Add Employee
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {canManageUsers && (
+        <ul className="nav nav-tabs mb-4">
+          <li className="nav-item">
+            <button
+              className={`nav-link ${activeTab === "directory" ? "active fw-semibold" : ""}`}
+              onClick={() => setActiveTab("directory")}
+            >
+              Employee Directory ({employees.length})
+            </button>
+          </li>
+          <li className="nav-item">
+            <button
+              className={`nav-link ${activeTab === "access" ? "active fw-semibold" : ""}`}
+              onClick={() => setActiveTab("access")}
+            >
+              User Access &amp; Accounts
+            </button>
+          </li>
+        </ul>
+      )}
+
+      {activeTab === "access" && canManageUsers ? (
+        <UserAccessPanel onAccessUpdated={loadData} />
+      ) : (
+        <>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -352,6 +387,8 @@ export const EmployeeDirectoryPage: React.FC = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

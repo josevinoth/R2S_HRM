@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from apps.payroll.views import (
     ESSPayslipView,
     EmployeeCompensationViewSet,
+    EmployeeLoanViewSet,
     PayrollRunViewSet,
     PayrollStatutoryViewSet,
     TaxDeclarationViewSet,
@@ -12,6 +13,7 @@ from apps.payroll.views import (
 router = DefaultRouter()
 router.register("compensations", EmployeeCompensationViewSet, basename="pay-compensations")
 router.register("declarations", TaxDeclarationViewSet, basename="pay-declarations")
+router.register("loans", EmployeeLoanViewSet, basename="pay-loans")
 router.register("statutory", PayrollStatutoryViewSet, basename="pay-statutory")
 router.register("runs", PayrollRunViewSet, basename="pay-runs")
 

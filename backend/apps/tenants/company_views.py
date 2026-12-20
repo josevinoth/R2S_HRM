@@ -6,10 +6,11 @@ from rest_framework import parsers, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import AccountToken, TenantMembership, User
+from apps.accounts.models import AccountToken, TenantMembership, User, UserSession
 from apps.audit.models import AuditLog
 from apps.audit.services import AuditService
 from apps.core.models import EmployeeRecord
+from apps.employees.models import Employee
 from apps.notifications.services import NotificationService
 from apps.permissions.models import Role, UserRole
 from apps.subscriptions.models import Subscription
@@ -142,6 +143,10 @@ class CompanyUserListCreateView(APIView):
                 | Q(user__first_name__icontains=search)
                 | Q(user__last_name__icontains=search)
             )
+        emp_by_user = {
+            e.user_id: e
+            for e in Employee.objects.filter(tenant=request.tenant, user_id__isnull=False)
+        }
         results = [
             {
                 "id": m.user.id,
@@ -153,6 +158,9 @@ class CompanyUserListCreateView(APIView):
                 "status": m.user.status,
                 "is_active": m.is_active,
                 "last_login": m.user.last_login,
+                "employee_id": emp_by_user[m.user_id].id if m.user_id in emp_by_user else None,
+                "employee_code": emp_by_user[m.user_id].employee_code if m.user_id in emp_by_user else None,
+                "employment_status": emp_by_user[m.user_id].employment_status if m.user_id in emp_by_user else None,
                 "roles": list(
                     m.user.user_roles.filter(tenant=request.tenant).values("role__id", "role__name", "role__code")
                 ),
@@ -167,6 +175,26 @@ class CompanyUserListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
 
+        linked_emp = None
+        if d.get("employee_id"):
+            linked_emp = Employee.objects.filter(tenant=request.tenant, pk=d["employee_id"]).first()
+            if not linked_emp:
+                return Response(
+                    {"success": False, "error": {"message": "Selected employee was not found in this company."}},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if linked_emp.employment_status in (
+                Employee.EmploymentStatus.TERMINATED,
+                Employee.EmploymentStatus.INACTIVE,
+            ):
+                return Response(
+                    {
+                        "success": False,
+                        "error": {"message": "Cannot enable account access for a Terminated or Inactive employee."},
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         role = Role.objects.filter(
             Q(tenant=request.tenant) | Q(tenant__isnull=True),
             pk=d["role_id"],
@@ -180,6 +208,11 @@ class CompanyUserListCreateView(APIView):
 
         email = d["email"].strip().lower()
         user = User.objects.filter(email__iexact=email).first()
+        if user and user.is_super_admin:
+            return Response(
+                {"success": False, "error": {"message": "Super Admin account cannot be modified from Company Users."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if not user:
             pwd = d.get("password") or None
             user = User.objects.create_user(
@@ -193,6 +226,15 @@ class CompanyUserListCreateView(APIView):
                 email_verified=bool(pwd),
                 status=User.Status.ACTIVE if pwd else User.Status.PENDING,
             )
+        elif d.get("password") and user.status == User.Status.PENDING:
+            user.set_password(d["password"])
+            user.status = User.Status.ACTIVE
+            user.email_verified = True
+            user.save(update_fields=["password", "status", "email_verified", "updated_at"])
+
+        if linked_emp and not linked_emp.user_id:
+            linked_emp.user = user
+            linked_emp.save(update_fields=["user", "updated_at"])
 
         TenantMembership.objects.get_or_create(
             user=user,
@@ -206,12 +248,14 @@ class CompanyUserListCreateView(APIView):
             defaults={"assigned_by": request.user},
         )
 
+        activation_url = None
         if user.status == User.Status.PENDING:
             token_obj = AccountToken.objects.create(
                 user=user,
                 token_type=AccountToken.TokenType.ACTIVATION,
                 expires_at=timezone.now() + timedelta(hours=48),
             )
+            activation_url = f"/activate-account?token={token_obj.token}"
             NotificationService.send_account_activation(
                 user=user,
                 token=str(token_obj.token),
@@ -237,6 +281,7 @@ class CompanyUserListCreateView(APIView):
                     "email": user.email,
                     "full_name": user.full_name,
                     "status": user.status,
+                    "activation_url": activation_url,
                 },
             },
             status=status.HTTP_201_CREATED,
@@ -259,9 +304,23 @@ class CompanyUserDetailView(APIView):
         d = serializer.validated_data
         user = membership.user
 
+        if user.id == request.user.id and d.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
+            return Response(
+                {"success": False, "error": {"message": "You cannot disable your own active admin account."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         for field in ("first_name", "last_name", "phone", "status"):
             if field in d:
                 setattr(user, field, d[field])
+        if d.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
+            membership.is_active = False
+            membership.save(update_fields=["is_active", "updated_at"])
+            UserSession.objects.filter(tenant=request.tenant, user=user).update(is_revoked=True)
+        elif d.get("status") == User.Status.ACTIVE:
+            membership.is_active = True
+            user.is_active = True
+            membership.save(update_fields=["is_active", "updated_at"])
         user.save()
 
         if "role_id" in d:
@@ -283,5 +342,6 @@ class CompanyUserDetailView(APIView):
             request=request,
             record_reference=user.email,
             success=True,
+            details={"status": user.status},
         )
-        return Response({"success": True, "message": "User updated successfully."})
+        return Response({"success": True, "message": "User updated successfully.", "status": user.status})

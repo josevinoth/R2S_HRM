@@ -135,7 +135,21 @@ export const EmployeeProfilePage: React.FC = () => {
       setMsg("Employee details updated and synced successfully.");
       load();
     } catch (error: any) {
-      setErr(error.response?.data?.error?.message || "Failed to update employee details.");
+      const apiErr = error.response?.data?.error;
+      const details = apiErr?.details;
+      let detailText = "";
+      if (details && typeof details === "object") {
+        detailText = Object.entries(details)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`)
+          .join(" | ");
+      }
+      setErr(
+        detailText ||
+          apiErr?.message ||
+          (error.response?.status >= 500
+            ? "Backend server unavailable or restarting. Please retry in a moment."
+            : "Failed to update employee details.")
+      );
     }
   };
 
@@ -155,10 +169,29 @@ export const EmployeeProfilePage: React.FC = () => {
     load();
   };
 
-  const handleProvisionESS = async () => {
-    const res = await api.post(`/company/hr/employees/${id}/create-ess-account/`);
-    setMsg(`ESS account provisioned for ${res.data.email} (Status: ${res.data.status}).`);
-    load();
+  const [showEssModal, setShowEssModal] = useState(false);
+  const [essPassword, setEssPassword] = useState("");
+  const [essInviteUrl, setEssInviteUrl] = useState("");
+
+  const handleProvisionESS = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setMsg("");
+    setErr("");
+    setEssInviteUrl("");
+    try {
+      const res = await api.post(`/company/hr/employees/${id}/create-ess-account/`, {
+        password: essPassword,
+      });
+      setMsg(`ESS account ready for ${res.data.email} (Status: ${res.data.status}).`);
+      if (res.data.activation_url) {
+        setEssInviteUrl(`${window.location.origin}${res.data.activation_url}`);
+      }
+      setShowEssModal(false);
+      setEssPassword("");
+      load();
+    } catch (error: any) {
+      setErr(error.response?.data?.error?.message || "Failed to provision ESS login.");
+    }
   };
 
   const handleUploadDoc = async (e: React.FormEvent) => {
@@ -186,7 +219,7 @@ export const EmployeeProfilePage: React.FC = () => {
         </div>
         <div className="d-flex gap-2">
           {!emp.has_ess_account && (
-            <button onClick={handleProvisionESS} className="btn btn-sm btn-outline-primary">
+            <button onClick={() => setShowEssModal(true)} className="btn btn-sm btn-outline-primary">
               Enable ESS Login
             </button>
           )}
@@ -199,6 +232,37 @@ export const EmployeeProfilePage: React.FC = () => {
       </div>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
+      {essInviteUrl && (
+        <div className="alert alert-info py-2 small">
+          Activation Link (copy &amp; share with employee):{" "}
+          <code className="user-select-all">{essInviteUrl}</code>
+        </div>
+      )}
+      {showEssModal && (
+        <form onSubmit={handleProvisionESS} className="r2s-card p-3 mb-3 border border-primary-subtle">
+          <div className="row g-2 align-items-end">
+            <div className="col-md-6">
+              <label className="form-label small fw-semibold mb-1">
+                Initial ESS Password (Optional — leave blank to generate activation link)
+              </label>
+              <input
+                type="password"
+                minLength={8}
+                className="form-control form-control-sm"
+                placeholder="Min 8 chars for immediate activation"
+                value={essPassword}
+                onChange={(e) => setEssPassword(e.target.value)}
+              />
+            </div>
+            <div className="col-md-3">
+              <button type="submit" className="btn btn-sm btn-primary w-100">Activate / Provision ESS</button>
+            </div>
+            <div className="col-md-3">
+              <button type="button" className="btn btn-sm btn-outline-secondary w-100" onClick={() => setShowEssModal(false)}>Cancel</button>
+            </div>
+          </div>
+        </form>
+      )}
       {err && <div className="alert alert-danger py-2 small">{err}</div>}
 
       <ul className="nav nav-tabs mb-3">

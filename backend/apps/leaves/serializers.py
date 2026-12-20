@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.leaves.models import LeaveBalance, LeaveRequest, LeaveType
+from apps.leaves.models import CompOffRequest, LeaveBalance, LeaveRequest, LeaveType
 
 
 class LeaveTypeSerializer(serializers.ModelSerializer):
@@ -44,3 +44,18 @@ class LeaveRequestSerializer(serializers.ModelSerializer):
             "id", "total_days", "status", "approved_by", "approved_at",
             "rejection_reason", "created_at",
         ]
+
+
+class CompOffRequestSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+    reviewed_by_email = serializers.CharField(source="reviewed_by.email", read_only=True, default=None)
+
+    class Meta:
+        model = CompOffRequest
+        fields = [
+            "id", "employee", "employee_code", "employee_name", "worked_date",
+            "hours_worked", "days_credited", "reason", "status",
+            "reviewed_by_email", "reviewed_at", "created_at",
+        ]
+        read_only_fields = ["id", "status", "reviewed_by_email", "reviewed_at", "created_at"]

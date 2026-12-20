@@ -38,3 +38,15 @@ class MarkNotificationReadView(APIView):
             notif.is_read = True
             notif.save(update_fields=["is_read", "updated_at"])
         return Response({"success": True})
+
+
+class MarkAllNotificationsReadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        qs = Notification.objects.filter(user=request.user, is_read=False)
+        tenant = getattr(request, "tenant", None)
+        if tenant is not None:
+            qs = qs.filter(tenant=tenant)
+        updated = qs.update(is_read=True)
+        return Response({"success": True, "marked_count": updated})

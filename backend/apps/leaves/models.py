@@ -83,3 +83,33 @@ class LeaveRequest(TenantScopedModel):
         db_table = "lv_requests"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["tenant", "status", "start_date"])]
+
+
+class CompOffRequest(TenantScopedModel):
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        APPROVED = "Approved", "Approved"
+        REJECTED = "Rejected", "Rejected"
+
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.CASCADE, related_name="comp_off_requests"
+    )
+    worked_date = models.DateField(db_index=True)
+    hours_worked = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("8.00"))
+    days_credited = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("1.00"))
+    reason = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    reviewed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_comp_offs"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "lv_comp_offs"
+        ordering = ["-worked_date", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "employee", "worked_date"],
+                name="uq_lv_compoff_tenant_emp_date",
+            )
+        ]

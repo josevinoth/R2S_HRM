@@ -36,10 +36,12 @@ import { OrganizationSetupPage } from "./pages/company/OrganizationSetupPage";
 import { OrgChartPage } from "./pages/company/OrgChartPage";
 import { EssPortalPage } from "./pages/company/EssPortalPage";
 import { AttendanceDashboardPage } from "./pages/company/AttendanceDashboardPage";
-import { ShiftsHolidaysPage } from "./pages/company/ShiftsHolidaysPage";
+import { ShiftsPage } from "./pages/company/ShiftsPage";
+import { HolidaysPage } from "./pages/company/HolidaysPage";
 import { LeaveManagementPage } from "./pages/company/LeaveManagementPage";
 import { PayrollDashboardPage } from "./pages/company/PayrollDashboardPage";
 import { EmployeeCompensationPage } from "./pages/company/EmployeeCompensationPage";
+import { LoansAdvancesPage } from "./pages/company/LoansAdvancesPage";
 import { StatutoryConfigPage } from "./pages/company/StatutoryConfigPage";
 import { StatutoryReportsPage } from "./pages/company/StatutoryReportsPage";
 import { MyPayslipsPage } from "./pages/company/MyPayslipsPage";
@@ -108,11 +110,14 @@ export const App: React.FC = () => (
           <Route path="org-chart" element={<ProtectedRoute requiredModule="CORE_HR"><OrgChartPage /></ProtectedRoute>} />
           <Route path="attendance" element={<ProtectedRoute requiredModule="ATTENDANCE"><AttendanceDashboardPage /></ProtectedRoute>} />
           <Route path="timesheets" element={<ProtectedRoute requiredModule="ATTENDANCE"><TimesheetsPage /></ProtectedRoute>} />
-          <Route path="shifts-holidays" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftsHolidaysPage /></ProtectedRoute>} />
+          <Route path="shifts" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftsPage /></ProtectedRoute>} />
+          <Route path="holidays" element={<ProtectedRoute requiredModule="ATTENDANCE"><HolidaysPage /></ProtectedRoute>} />
+          <Route path="shifts-holidays" element={<Navigate to="/company/shifts" replace />} />
           <Route path="shift-roster" element={<ProtectedRoute requiredModule="ATTENDANCE"><ShiftRosterPage /></ProtectedRoute>} />
           <Route path="leaves" element={<ProtectedRoute requiredModule="LEAVE"><LeaveManagementPage /></ProtectedRoute>} />
           <Route path="payroll" element={<ProtectedRoute requiredModule="PAYROLL"><PayrollDashboardPage /></ProtectedRoute>} />
           <Route path="payroll/compensation" element={<ProtectedRoute requiredModule="PAYROLL"><EmployeeCompensationPage /></ProtectedRoute>} />
+          <Route path="payroll/loans" element={<ProtectedRoute requiredModule="PAYROLL"><LoansAdvancesPage /></ProtectedRoute>} />
           <Route path="payroll/statutory" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryConfigPage /></ProtectedRoute>} />
           <Route path="payroll/reports" element={<ProtectedRoute requiredModule="PAYROLL"><StatutoryReportsPage /></ProtectedRoute>} />
           <Route path="recruitment" element={<ProtectedRoute requiredModule="RECRUITMENT"><RecruitmentPage /></ProtectedRoute>} />

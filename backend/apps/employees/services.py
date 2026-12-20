@@ -89,7 +89,13 @@ class EmployeeService:
     @transaction.atomic
     def provision_ess_account(*, tenant, employee: Employee, password: str = "", performed_by=None, request=None):
         if employee.user_id:
-            return employee.user
+            existing_user = employee.user
+            if password and existing_user.status == User.Status.PENDING:
+                existing_user.set_password(password)
+                existing_user.status = User.Status.ACTIVE
+                existing_user.email_verified = True
+                existing_user.save(update_fields=["password", "status", "email_verified", "updated_at"])
+            return existing_user
 
         email = employee.email.strip().lower()
         user = User.objects.filter(email__iexact=email).first()
@@ -146,6 +152,33 @@ class EmployeeService:
             success=True,
         )
         return user
+
+    @staticmethod
+    def sync_user_access_for_status(*, tenant, employee: Employee, performed_by=None, request=None):
+        """Automatically suspend company portal access when an employee is Terminated or Inactive."""
+        from apps.accounts.models import UserSession
+
+        if not employee.user_id:
+            return
+        if employee.employment_status in (
+            Employee.EmploymentStatus.TERMINATED,
+            Employee.EmploymentStatus.INACTIVE,
+        ):
+            user = employee.user
+            user.status = User.Status.SUSPENDED
+            user.save(update_fields=["status", "updated_at"])
+            TenantMembership.objects.filter(tenant=tenant, user=user).update(is_active=False)
+            UserSession.objects.filter(tenant=tenant, user=user).update(is_revoked=True)
+            AuditService.log(
+                action="EMPLOYEE_ACCESS_REVOKED",
+                module="Employees",
+                user=performed_by,
+                tenant=tenant,
+                request=request,
+                record_reference=employee.employee_code,
+                success=True,
+                details={"reason": f"Employment status changed to {employee.employment_status}"},
+            )
 
     @staticmethod
     def build_org_chart(tenant) -> List[dict]:

@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from apps.payroll.models import (
     EmployeeCompensation,
+    EmployeeLoan,
+    LoanRepayment,
     PayrollRun,
     Payslip,
     TaxDeclaration,
@@ -61,7 +63,29 @@ class PayslipSerializer(serializers.ModelSerializer):
             "employee_name", "working_days", "paid_days", "lop_days",
             "gross_earnings", "pf_employee", "pf_employer", "esi_employee",
             "esi_employer", "professional_tax", "tds", "lwf_employee",
-            "lwf_employer", "gratuity_accrual", "bonus_accrual",
+            "lwf_employer", "gratuity_accrual", "bonus_accrual", "loan_recovery",
             "total_deductions", "net_pay", "earnings_breakdown",
             "deductions_breakdown", "employer_breakdown", "is_published", "created_at",
         ]
+
+
+class LoanRepaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanRepayment
+        fields = ["id", "loan", "payroll_run", "month", "year", "amount", "payment_date", "source"]
+
+
+class EmployeeLoanSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True)
+    repayments = LoanRepaymentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = EmployeeLoan
+        fields = [
+            "id", "employee", "employee_code", "employee_name", "loan_number",
+            "loan_type", "principal_amount", "monthly_emi", "tenure_months",
+            "outstanding_balance", "start_deduction_date", "status", "reason",
+            "approved_at", "repayments", "created_at",
+        ]
+        read_only_fields = ["id", "loan_number", "outstanding_balance", "status", "approved_at", "created_at"]

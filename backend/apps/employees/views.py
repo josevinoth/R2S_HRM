@@ -182,6 +182,12 @@ class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             user.last_name = emp.last_name
             user.phone = emp.phone
             user.save(update_fields=["first_name", "last_name", "phone", "updated_at"])
+        EmployeeService.sync_user_access_for_status(
+            tenant=self.request.tenant,
+            employee=emp,
+            performed_by=self.request.user,
+            request=self.request,
+        )
         EmployeeRecord.objects.filter(
             tenant=self.request.tenant, employee_code=emp.employee_code
         ).update(
@@ -297,6 +303,12 @@ class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             emp.exit_date = event.effective_date
             emp.exit_reason = event.remarks
             emp.save(update_fields=["employment_status", "exit_date", "exit_reason", "updated_at"])
+            EmployeeService.sync_user_access_for_status(
+                tenant=request.tenant,
+                employee=emp,
+                performed_by=request.user,
+                request=request,
+            )
 
         AuditService.log(
             action=f"EMPLOYEE_{event.event_type.upper().replace(' ', '_')}",
@@ -311,15 +323,37 @@ class EmployeeViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="create-ess-account")
     def create_ess_account(self, request, pk=None):
+        from apps.accounts.models import AccountToken
+
         emp = self.get_object()
+        password = (request.data.get("password") or "").strip()
         user = EmployeeService.provision_ess_account(
             tenant=request.tenant,
             employee=emp,
-            password=request.data.get("password", ""),
+            password=password,
             performed_by=request.user,
             request=request,
         )
-        return Response({"success": True, "user_id": user.id, "email": user.email, "status": user.status})
+        activation_url = None
+        if user.status == "Pending":
+            tok = (
+                AccountToken.objects.filter(
+                    user=user, token_type=AccountToken.TokenType.ACTIVATION, used_at__isnull=True
+                )
+                .order_by("-created_at")
+                .first()
+            )
+            if tok:
+                activation_url = f"/activate-account?token={tok.token}"
+        return Response(
+            {
+                "success": True,
+                "user_id": user.id,
+                "email": user.email,
+                "status": user.status,
+                "activation_url": activation_url,
+            }
+        )
 
 
 class EmployeeDocumentViewSet(viewsets.ModelViewSet):

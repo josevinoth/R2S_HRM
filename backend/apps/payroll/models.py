@@ -133,6 +133,7 @@ class Payslip(TenantScopedModel):
     lwf_employer = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     gratuity_accrual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     bonus_accrual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    loan_recovery = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
 
     total_deductions = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     net_pay = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
@@ -151,3 +152,57 @@ class Payslip(TenantScopedModel):
                 name="uq_pay_payslip_tenant_run_emp",
             )
         ]
+
+
+class EmployeeLoan(TenantScopedModel):
+    class LoanType(models.TextChoices):
+        SALARY_ADVANCE = "Salary Advance", "Salary Advance"
+        PERSONAL_LOAN = "Personal Loan", "Personal Loan"
+        EMERGENCY_LOAN = "Emergency Loan", "Emergency Loan"
+        FESTIVAL_ADVANCE = "Festival Advance", "Festival Advance"
+
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        ACTIVE = "Active", "Active"
+        CLOSED = "Closed", "Closed"
+        REJECTED = "Rejected", "Rejected"
+
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.CASCADE, related_name="loans"
+    )
+    loan_number = models.CharField(max_length=40)
+    loan_type = models.CharField(max_length=30, choices=LoanType.choices, default=LoanType.SALARY_ADVANCE)
+    principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    monthly_emi = models.DecimalField(max_digits=12, decimal_places=2)
+    tenure_months = models.PositiveIntegerField(default=6)
+    outstanding_balance = models.DecimalField(max_digits=12, decimal_places=2)
+    start_deduction_date = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    reason = models.TextField(blank=True)
+    approved_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="approved_loans"
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "pay_employee_loans"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "loan_number"], name="uq_pay_loan_tenant_num")
+        ]
+
+
+class LoanRepayment(TenantScopedModel):
+    loan = models.ForeignKey(EmployeeLoan, on_delete=models.CASCADE, related_name="repayments")
+    payroll_run = models.ForeignKey(
+        PayrollRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="loan_repayments"
+    )
+    month = models.PositiveSmallIntegerField()
+    year = models.PositiveSmallIntegerField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_date = models.DateField()
+    source = models.CharField(max_length=30, default="Payroll EMI")
+
+    class Meta:
+        db_table = "pay_loan_repayments"
+        ordering = ["-payment_date", "-id"]

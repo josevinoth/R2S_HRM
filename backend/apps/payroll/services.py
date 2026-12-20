@@ -13,7 +13,14 @@ from apps.audit.services import AuditService
 from apps.core.models import SalaryRecord, StatutoryConfiguration
 from apps.employees.models import Employee
 from apps.notifications.services import NotificationService
-from apps.payroll.models import EmployeeCompensation, PayrollRun, Payslip, TaxDeclaration
+from apps.payroll.models import (
+    EmployeeCompensation,
+    EmployeeLoan,
+    LoanRepayment,
+    PayrollRun,
+    Payslip,
+    TaxDeclaration,
+)
 
 
 def _q2(val: Decimal) -> Decimal:
@@ -336,8 +343,34 @@ class PayrollService:
             if basic <= b_ceil:
                 bonus = _q2(basic * Decimal(str(bonus_cfg.get("rate_on_basic", "0"))))
 
-        total_deductions = pf_emp + esi_emp + pt + tds + lwf_emp
+        # 7. Active Employee Loans / Advances EMI recovery
+        active_loans = list(
+            EmployeeLoan.objects.filter(
+                tenant=tenant,
+                employee=comp.employee,
+                status=EmployeeLoan.Status.ACTIVE,
+                outstanding_balance__gt=Decimal("0.00"),
+                start_deduction_date__lte=pay_date,
+            ).order_by("id")
+        )
+        loan_recovery = Decimal("0.00")
+        for loan in active_loans:
+            emi = min(loan.monthly_emi, loan.outstanding_balance)
+            loan_recovery += emi
+        loan_recovery = _q2(loan_recovery)
+
+        total_deductions = pf_emp + esi_emp + pt + tds + lwf_emp + loan_recovery
         net_pay = max(Decimal("0.00"), gross - total_deductions)
+
+        ded_breakdown = {
+            "Provident Fund (EPF)": str(pf_emp),
+            "ESI": str(esi_emp),
+            "Professional Tax": str(pt),
+            "TDS (Income Tax)": str(tds),
+            "Labour Welfare Fund": str(lwf_emp),
+        }
+        if loan_recovery > Decimal("0.00"):
+            ded_breakdown["Loan / Advance EMI"] = str(loan_recovery)
 
         return {
             "working_days": wd_dec,
@@ -354,6 +387,7 @@ class PayrollService:
             "lwf_employer": lwf_er,
             "gratuity_accrual": gratuity,
             "bonus_accrual": bonus,
+            "loan_recovery": loan_recovery,
             "total_deductions": total_deductions,
             "net_pay": net_pay,
             "earnings_breakdown": {
@@ -362,13 +396,7 @@ class PayrollService:
                 "Special Allowance": str(special),
                 "Other Allowances": str(other),
             },
-            "deductions_breakdown": {
-                "Provident Fund (EPF)": str(pf_emp),
-                "ESI": str(esi_emp),
-                "Professional Tax": str(pt),
-                "TDS (Income Tax)": str(tds),
-                "Labour Welfare Fund": str(lwf_emp),
-            },
+            "deductions_breakdown": ded_breakdown,
             "employer_breakdown": {
                 "Employer PF": str(pf_er),
                 "Employer ESI": str(esi_er),
@@ -405,6 +433,15 @@ class PayrollService:
             ],
         )
 
+        # Reverse any prior loan repayments for this run before reprocessing
+        for prev_rep in LoanRepayment.objects.filter(tenant=tenant, payroll_run=run).select_related("loan"):
+            ln = prev_rep.loan
+            ln.outstanding_balance = _q2(ln.outstanding_balance + prev_rep.amount)
+            if ln.outstanding_balance > Decimal("0.00") and ln.status == EmployeeLoan.Status.CLOSED:
+                ln.status = EmployeeLoan.Status.ACTIVE
+            ln.save(update_fields=["outstanding_balance", "status", "updated_at"])
+        LoanRepayment.objects.filter(tenant=tenant, payroll_run=run).delete()
+
         Payslip.objects.filter(tenant=tenant, payroll_run=run).delete()
 
         tot_gross = Decimal("0.00")
@@ -428,6 +465,34 @@ class PayrollService:
                 employee=comp.employee,
                 **calc,
             )
+            if calc["loan_recovery"] > Decimal("0.00"):
+                active_loans = EmployeeLoan.objects.filter(
+                    tenant=tenant,
+                    employee=comp.employee,
+                    status=EmployeeLoan.Status.ACTIVE,
+                    outstanding_balance__gt=Decimal("0.00"),
+                    start_deduction_date__lte=pay_date,
+                ).order_by("id")
+                for loan in active_loans:
+                    emi = min(loan.monthly_emi, loan.outstanding_balance)
+                    if emi <= Decimal("0.00"):
+                        continue
+                    LoanRepayment.objects.create(
+                        tenant=tenant,
+                        loan=loan,
+                        payroll_run=run,
+                        month=month,
+                        year=year,
+                        amount=emi,
+                        payment_date=pay_date,
+                        source="Payroll EMI",
+                    )
+                    loan.outstanding_balance = _q2(loan.outstanding_balance - emi)
+                    if loan.outstanding_balance <= Decimal("0.00"):
+                        loan.outstanding_balance = Decimal("0.00")
+                        loan.status = EmployeeLoan.Status.CLOSED
+                    loan.save(update_fields=["outstanding_balance", "status", "updated_at"])
+
             tot_gross += calc["gross_earnings"]
             tot_ded += calc["total_deductions"]
             tot_net += calc["net_pay"]

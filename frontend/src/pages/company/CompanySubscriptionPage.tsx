@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Lock } from "lucide-react";
+import { CheckCircle2, Lock, Printer } from "lucide-react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+import { TaxInvoiceModal } from "../../components/TaxInvoiceModal";
 
 const MODULE_GROUPS = [
   { group: "Core & Time", modules: ["CORE_HR", "ATTENDANCE", "LEAVE", "DOCUMENTS"] },
@@ -11,6 +12,7 @@ const MODULE_GROUPS = [
 
 export const CompanySubscriptionPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
+  const [selectedInv, setSelectedInv] = useState<any | null>(null);
 
   useEffect(() => {
     api.get("/company/subscription/").then((res) => setData(res.data));
@@ -75,7 +77,7 @@ export const CompanySubscriptionPage: React.FC = () => {
         <h6 className="fw-bold mb-3">Invoices</h6>
         <table className="table table-sm mb-0">
           <thead className="table-light">
-            <tr><th>Invoice #</th><th>Total</th><th>Due Date</th><th>Status</th></tr>
+            <tr><th>Invoice #</th><th>Total</th><th>Due Date</th><th>Status</th><th className="text-end">Receipt</th></tr>
           </thead>
           <tbody>
             {(data.invoices || []).map((inv: any) => (
@@ -84,14 +86,21 @@ export const CompanySubscriptionPage: React.FC = () => {
                 <td className="small">₹{inv.total_amount}</td>
                 <td className="small">{inv.due_date}</td>
                 <td><StatusBadge status={inv.status} /></td>
+                <td className="text-end">
+                  <button className="btn btn-sm btn-outline-primary" onClick={() => setSelectedInv(inv)}>
+                    <Printer size={14} className="me-1" /> Tax Invoice
+                  </button>
+                </td>
               </tr>
             ))}
             {(!data.invoices || data.invoices.length === 0) && (
-              <tr><td colSpan={4} className="text-center text-muted small py-3">No invoices yet.</td></tr>
+              <tr><td colSpan={5} className="text-center text-muted small py-3">No invoices yet.</td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TaxInvoiceModal invoice={selectedInv} onClose={() => setSelectedInv(null)} />
     </div>
   );
 };

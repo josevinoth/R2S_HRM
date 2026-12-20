@@ -130,6 +130,7 @@ class PlatformConfigurationSerializer(serializers.ModelSerializer):
 
 
 class CompanyUserCreateSerializer(serializers.Serializer):
+    employee_id = serializers.IntegerField(required=False, allow_null=True)
     email = serializers.EmailField()
     first_name = serializers.CharField(max_length=100)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")

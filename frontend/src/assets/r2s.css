@@ -283,3 +283,57 @@ body {
     transform: translateX(0);
   }
 }
+
+/* Official Printable HR Letterhead & Tax Invoice isolation */
+.r2s-print-letterhead {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid var(--r2s-border);
+  border-radius: 8px;
+  padding: 2.5rem 2.75rem;
+  font-family: "Georgia", "Times New Roman", serif;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .r2s-sidebar,
+  .r2s-topbar,
+  .r2s-no-print {
+    display: none !important;
+  }
+
+  .r2s-shell,
+  .r2s-main,
+  .r2s-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    min-height: auto !important;
+  }
+
+  .r2s-print-letterhead {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 255mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}

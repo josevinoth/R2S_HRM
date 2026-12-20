@@ -8,6 +8,7 @@ export const LeaveManagementPage: React.FC = () => {
   const [ess, setEss] = useState<any>(null);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
   const [allRequests, setAllRequests] = useState<any[]>([]);
+  const [compOffs, setCompOffs] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -20,16 +21,24 @@ export const LeaveManagementPage: React.FC = () => {
   });
 
   const [typeForm, setTypeForm] = useState({ name: "", code: "", annual_quota: "12.00" });
+  const [compForm, setCompForm] = useState({
+    worked_date: new Date().toISOString().slice(0, 10),
+    hours_worked: "8.00",
+    days_credited: "1.00",
+    reason: "",
+  });
 
   const canApprove = hasPermission("approve_leave");
   const canManage = hasPermission("manage_leave");
 
   const load = useCallback(async () => {
-    const [essRes, typeRes] = await Promise.all([
+    const [essRes, typeRes, compRes] = await Promise.all([
       api.get("/company/leaves/ess/"),
       api.get("/company/leaves/types/"),
+      api.get("/company/leaves/comp-offs/"),
     ]);
     setEss(essRes.data);
+    setCompOffs(compRes.data.results || []);
     const types = typeRes.data.results || [];
     setLeaveTypes(types);
     if (types.length && !applyForm.leave_type) {
@@ -72,6 +81,26 @@ export const LeaveManagementPage: React.FC = () => {
 
   const handleReview = async (id: number, approve: boolean) => {
     await api.post(`/company/leaves/requests/${id}/review/`, { approve });
+    load();
+  };
+
+  const handleCompOffSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg("");
+    setErr("");
+    try {
+      await api.post("/company/leaves/comp-offs/", compForm);
+      setMsg("Comp-Off request submitted.");
+      setCompForm({ ...compForm, reason: "" });
+      load();
+    } catch (error: any) {
+      setErr(error.response?.data?.error?.message || "Failed to request Comp-Off.");
+    }
+  };
+
+  const reviewCompOff = async (id: number, approve: boolean) => {
+    await api.post(`/company/leaves/comp-offs/${id}/review/`, { approve });
+    setMsg(approve ? "Comp-Off approved and credited to Compensatory Off balance." : "Comp-Off rejected.");
     load();
   };
 
@@ -187,6 +216,62 @@ export const LeaveManagementPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          <div className="r2s-card p-4 mt-4">
+            <h6 className="fw-bold mb-3">Compensatory Off (Comp-Off Credits)</h6>
+            {ess?.employee && (
+              <form onSubmit={handleCompOffSubmit} className="row g-2 mb-3 pb-3 border-bottom">
+                <div className="col-md-3">
+                  <input type="date" required className="form-control form-control-sm" value={compForm.worked_date} onChange={(e) => setCompForm({ ...compForm, worked_date: e.target.value })} />
+                </div>
+                <div className="col-md-2">
+                  <input type="number" step="0.5" min="4" max="24" className="form-control form-control-sm" placeholder="Hrs" value={compForm.hours_worked} onChange={(e) => setCompForm({ ...compForm, hours_worked: e.target.value })} />
+                </div>
+                <div className="col-md-2">
+                  <select className="form-select form-select-sm" value={compForm.days_credited} onChange={(e) => setCompForm({ ...compForm, days_credited: e.target.value })}>
+                    <option value="1.00">1.0 Day</option>
+                    <option value="0.50">0.5 Day</option>
+                  </select>
+                </div>
+                <div className="col-md-3">
+                  <input className="form-control form-control-sm" placeholder="Weekend / Holiday work reason *" required value={compForm.reason} onChange={(e) => setCompForm({ ...compForm, reason: e.target.value })} />
+                </div>
+                <div className="col-md-2">
+                  <button type="submit" className="btn btn-sm btn-primary w-100">Request</button>
+                </div>
+              </form>
+            )}
+            <div className="table-responsive">
+              <table className="table table-sm align-middle mb-0">
+                <thead className="table-light">
+                  <tr><th>Employee</th><th>Worked Date</th><th>Hours</th><th>Credit</th><th>Reason</th><th>Status</th><th className="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                  {compOffs.map((c) => (
+                    <tr key={c.id}>
+                      <td className="small fw-medium">{c.employee_name}</td>
+                      <td className="small">{c.worked_date}</td>
+                      <td className="small">{c.hours_worked}h</td>
+                      <td className="small fw-bold">{c.days_credited}d</td>
+                      <td className="small">{c.reason}</td>
+                      <td><StatusBadge status={c.status} /></td>
+                      <td className="text-end">
+                        {c.status === "Pending" && canApprove && (
+                          <div className="btn-group btn-group-sm">
+                            <button onClick={() => reviewCompOff(c.id, true)} className="btn btn-outline-success">Approve</button>
+                            <button onClick={() => reviewCompOff(c.id, false)} className="btn btn-outline-danger">Reject</button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {compOffs.length === 0 && (
+                    <tr><td colSpan={7} className="text-center text-muted small py-3">No Comp-Off requests yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>

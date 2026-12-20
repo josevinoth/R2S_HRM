@@ -1,18 +1,24 @@
+from decimal import Decimal
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import AuditService
 from apps.employees.models import Employee
-from apps.leaves.models import LeaveBalance, LeaveRequest, LeaveType
+from apps.leaves.models import CompOffRequest, LeaveBalance, LeaveRequest, LeaveType
 from apps.leaves.serializers import (
+    CompOffRequestSerializer,
     LeaveBalanceSerializer,
     LeaveRequestSerializer,
     LeaveTypeSerializer,
 )
 from apps.leaves.services import LeaveService
+from apps.notifications.services import NotificationService
+from apps.permissions.services import user_has_permission
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
@@ -168,3 +174,96 @@ class ESSLeaveView(APIView):
         except DjangoValidationError as exc:
             return Response({"success": False, "error": {"message": exc.messages[0]}}, status=400)
         return Response({"success": True, "data": LeaveRequestSerializer(req).data}, status=201)
+
+
+class CompOffRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = CompOffRequestSerializer
+    permission_classes = [HasTenantPermission]
+    required_module = "LEAVE"
+    action_permission_map = {"review": "approve_leave"}
+    permission_map = {
+        "GET": None,
+        "POST": None,
+        "DELETE": "manage_leave",
+    }
+    filterset_fields = ["employee", "status"]
+
+    def get_queryset(self):
+        qs = CompOffRequest.objects.filter(tenant=self.request.tenant).select_related("employee", "reviewed_by")
+        if not user_has_permission(self.request.user, self.request.tenant, "approve_leave"):
+            return qs.filter(employee__user=self.request.user)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy()
+        if not data.get("employee"):
+            emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+            if emp:
+                data["employee"] = emp.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        emp = serializer.validated_data["employee"]
+        if emp.tenant_id != request.tenant.id:
+            return Response(
+                {"success": False, "error": {"message": "Cross-tenant comp-off request is prohibited."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        comp = serializer.save(tenant=request.tenant)
+        AuditService.log(
+            action="COMP_OFF_REQUESTED",
+            module="Leaves",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=f"{emp.employee_code}:{comp.worked_date}",
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(comp).data}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def review(self, request, pk=None):
+        comp_req = self.get_object()
+        if comp_req.status != CompOffRequest.Status.PENDING:
+            return Response({"success": False, "error": {"message": "Comp-Off request already reviewed."}}, status=400)
+        approve = bool(request.data.get("approve", True))
+        with transaction.atomic():
+            comp_req.status = CompOffRequest.Status.APPROVED if approve else CompOffRequest.Status.REJECTED
+            comp_req.reviewed_by = request.user
+            comp_req.reviewed_at = timezone.now()
+            comp_req.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+
+            if approve:
+                comp_type, _ = LeaveType.objects.get_or_create(
+                    tenant=request.tenant,
+                    code="COMP",
+                    defaults={
+                        "name": "Compensatory Off",
+                        "annual_quota": Decimal("0.00"),
+                        "accrual_type": LeaveType.AccrualType.NONE,
+                        "is_paid": True,
+                    },
+                )
+                bal = LeaveService.get_or_create_balance(
+                    request.tenant, comp_req.employee, comp_type, comp_req.worked_date.year
+                )
+                bal.allocated += comp_req.days_credited
+                bal.save(update_fields=["allocated", "updated_at"])
+
+            if comp_req.employee.user:
+                NotificationService.create_in_app(
+                    user=comp_req.employee.user,
+                    tenant=request.tenant,
+                    title=f"Comp-Off {comp_req.status}",
+                    message=f"Your Comp-Off for {comp_req.worked_date} ({comp_req.days_credited}d) was {comp_req.status.lower()}.",
+                    category="Alert",
+                )
+            AuditService.log(
+                action="COMP_OFF_" + ("APPROVED" if approve else "REJECTED"),
+                module="Leaves",
+                user=request.user,
+                tenant=request.tenant,
+                request=request,
+                record_reference=str(comp_req.id),
+                success=True,
+            )
+        return Response({"success": True, "data": self.get_serializer(comp_req).data})

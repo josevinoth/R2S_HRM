@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -62,8 +63,39 @@ class SaasSubscriptionViewSet(viewsets.ModelViewSet):
 class SaasInvoiceViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = InvoiceSerializer
     permission_classes = [IsSuperAdmin]
-    queryset = Invoice.objects.select_related("tenant", "subscription").all().order_by("-issued_at")
+    queryset = (
+        Invoice.objects.select_related("tenant", "subscription", "subscription__subscription_plan")
+        .all()
+        .order_by("-issued_at")
+    )
     filterset_fields = ["status", "tenant"]
+
+    @action(detail=True, methods=["post"], url_path="record-payment")
+    def record_payment(self, request, pk=None):
+        inv = self.get_object()
+        if inv.status == Invoice.Status.PAID:
+            return Response({"success": False, "error": {"message": "Invoice is already paid."}}, status=400)
+        inv.status = Invoice.Status.PAID
+        inv.paid_at = timezone.now()
+        inv.payment_method = (request.data.get("payment_method") or "Bank Transfer / NEFT").strip()
+        inv.payment_reference = (request.data.get("payment_reference") or "").strip()
+        inv.save(update_fields=["status", "paid_at", "payment_method", "payment_reference", "updated_at"])
+
+        sub = inv.subscription
+        sub.payment_status = Subscription.PaymentStatus.PAID
+        sub.save(update_fields=["payment_status", "updated_at"])
+
+        AuditService.log(
+            action="INVOICE_PAYMENT_RECORDED",
+            module="Billing",
+            user=request.user,
+            tenant=inv.tenant,
+            request=request,
+            record_reference=inv.invoice_number,
+            success=True,
+            details={"method": inv.payment_method, "reference": inv.payment_reference},
+        )
+        return Response({"success": True, "invoice": InvoiceSerializer(inv).data})
 
 
 class CompanySubscriptionView(APIView):
