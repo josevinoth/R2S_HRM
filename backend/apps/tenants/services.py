@@ -1,16 +1,19 @@
 from datetime import timedelta
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from apps.accounts.models import AccountToken, TenantMembership, User
+from apps.accounts.models import AccountToken, TenantMembership, User, UserSession
 from apps.audit.services import AuditService
+from apps.employees.models import Employee
 from apps.notifications.services import NotificationService
 from apps.permissions.models import Role, UserRole
 from apps.permissions.services import seed_rbac_defaults
 from apps.subscriptions.models import Subscription, SubscriptionPlan
 from apps.subscriptions.services import SubscriptionService
 from apps.tenants.models import Branch, Tenant
+from common.tenant_context import platform_unscoped_context, tenant_context
 
 
 def generate_unique_tenant_code(company_name: str) -> str:
@@ -140,3 +143,139 @@ class TenantRegistrationService:
             "admin_user": admin_user,
             "activation_token": str(token_obj.token),
         }
+
+
+@transaction.atomic
+def update_tenant_user_membership(
+    *,
+    tenant: Tenant,
+    membership: TenantMembership,
+    data: dict,
+    performed_by: User,
+    request=None,
+    module: str = "Users",
+    action: str = "COMPANY_USER_UPDATED",
+) -> User:
+    """Update a tenant user's profile, login status, optional password, and tenant role."""
+    user = membership.user
+
+    if user.id == performed_by.id and data.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
+        raise ValidationError("You cannot disable your own active admin account.")
+
+    if user.is_super_admin and not performed_by.is_super_admin:
+        raise ValidationError("Super Admin account properties cannot be modified from Company Users.")
+
+    new_email = (data.get("email") or "").strip().lower()
+    if new_email and new_email != user.email.lower():
+        if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+            raise ValidationError("A user account with this email address already exists.")
+        user.email = new_email
+
+    for field in ("first_name", "last_name", "phone"):
+        if field in data:
+            setattr(user, field, data[field])
+
+    new_status = data.get("status")
+    if new_status:
+        if user.is_super_admin and new_status in (User.Status.SUSPENDED, User.Status.INACTIVE):
+            raise ValidationError("Cannot suspend a platform Super Admin from a tenant panel.")
+        user.status = new_status
+        if new_status in (User.Status.SUSPENDED, User.Status.INACTIVE):
+            membership.is_active = False
+            membership.save(update_fields=["is_active", "updated_at"])
+            UserSession.objects.filter(tenant=tenant, user=user).update(is_revoked=True)
+        elif new_status == User.Status.ACTIVE:
+            membership.is_active = True
+            user.is_active = True
+            membership.save(update_fields=["is_active", "updated_at"])
+
+    password = data.get("password") or ""
+    if password:
+        user.set_password(password)
+        user.email_verified = True
+        if user.status == User.Status.PENDING and not new_status:
+            user.status = User.Status.ACTIVE
+            membership.is_active = True
+            user.is_active = True
+            membership.save(update_fields=["is_active", "updated_at"])
+
+    user.save()
+
+    role_obj = None
+    if data.get("role_id"):
+        role_obj = Role.objects.filter(
+            Q(tenant=tenant) | Q(tenant__isnull=True),
+            pk=data["role_id"],
+            is_active=True,
+        ).first()
+        if not role_obj:
+            raise ValidationError("Invalid role for this company.")
+    elif data.get("role_code"):
+        role_obj = Role.objects.filter(
+            Q(tenant=tenant) | Q(tenant__isnull=True),
+            code=data["role_code"],
+            is_active=True,
+        ).first()
+        if not role_obj:
+            raise ValidationError("Invalid role code for this company.")
+
+    if role_obj:
+        UserRole.objects.filter(tenant=tenant, user=user).delete()
+        UserRole.objects.create(tenant=tenant, user=user, role=role_obj, assigned_by=performed_by)
+
+    AuditService.log(
+        action=action,
+        module=module,
+        user=performed_by,
+        tenant=tenant,
+        request=request,
+        record_reference=user.email,
+        success=True,
+        details={"status": user.status, "role": role_obj.code if role_obj else None},
+    )
+    return user
+
+
+@transaction.atomic
+def remove_user_from_tenant(
+    *,
+    tenant: Tenant,
+    membership: TenantMembership,
+    performed_by: User,
+    request=None,
+    module: str = "Users",
+    action: str = "COMPANY_USER_REMOVED",
+) -> dict:
+    """
+    Remove a user's access to `tenant`, unlink directory Employee without deleting
+    Employee records, and delete the orphaned User account if no memberships remain.
+    """
+    user = membership.user
+    if user.id == performed_by.id and not performed_by.is_super_admin:
+        raise ValidationError("You cannot remove your own active admin account.")
+
+    email = user.email
+    is_super = user.is_super_admin
+    UserSession.objects.filter(tenant=tenant, user=user).update(is_revoked=True)
+    UserRole.objects.filter(tenant=tenant, user=user).delete()
+    with tenant_context(tenant.id):
+        Employee.objects.filter(tenant=tenant, user=user).update(user=None)
+    membership.delete()
+
+    user_deleted = False
+    if not is_super and user.id != performed_by.id and not TenantMembership.objects.filter(user=user).exists():
+        with platform_unscoped_context():
+            user.delete()
+            user_deleted = True
+
+    AuditService.log(
+        action=action,
+        module=module,
+        user=performed_by,
+        tenant=tenant,
+        request=request,
+        record_reference=email,
+        success=True,
+        details={"email": email, "account_deleted": user_deleted},
+    )
+    return {"email": email, "account_deleted": user_deleted}

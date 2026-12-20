@@ -54,6 +54,17 @@ class CandidateApplication(TenantScopedModel):
     expected_ctc = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.APPLIED, db_index=True)
     interview_date = models.DateTimeField(null=True, blank=True)
+    interview_panel = models.CharField(max_length=200, blank=True)
+    interview_mode = models.CharField(max_length=30, default="Video")
+    interview_feedback = models.TextField(blank=True)
+    resume = models.FileField(upload_to="resumes/%Y/%m/", null=True, blank=True)
+    converted_employee = models.ForeignKey(
+        "employees.Employee",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recruitment_candidate",
+    )
     rating = models.PositiveSmallIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
 
@@ -196,4 +207,76 @@ class SupportTicket(TenantScopedModel):
 
     class Meta:
         db_table = "ops_support_tickets"
+        ordering = ["-created_at"]
+
+
+class Workflow(TenantScopedModel):
+    MODULE_CHOICES = [
+        ("Leave", "Leave"),
+        ("Attendance", "Attendance Regularization"),
+        ("Expense", "Expense Claim"),
+        ("Loan", "Employee Loan / Advance"),
+        ("Onboarding", "Employee Onboarding"),
+        ("Offboarding", "Employee Offboarding"),
+        ("Salary Revision", "Salary Revision"),
+    ]
+
+    name = models.CharField(max_length=150)
+    module = models.CharField(max_length=40, choices=MODULE_CHOICES, db_index=True)
+    department = models.ForeignKey(
+        "employees.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="workflows"
+    )
+    min_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    max_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "ops_workflows"
+        ordering = ["module", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "name"], name="uq_ops_workflow_tenant_name")
+        ]
+
+
+class WorkflowStep(TenantScopedModel):
+    workflow = models.ForeignKey(Workflow, on_delete=models.CASCADE, related_name="steps")
+    step_order = models.PositiveSmallIntegerField()
+    approver_role_code = models.CharField(max_length=50)
+    approver_label = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        db_table = "ops_workflow_steps"
+        ordering = ["step_order"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "workflow", "step_order"],
+                name="uq_ops_wf_step_order",
+            )
+        ]
+
+
+class WorkflowApproval(TenantScopedModel):
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        APPROVED = "Approved", "Approved"
+        REJECTED = "Rejected", "Rejected"
+
+    workflow = models.ForeignKey(Workflow, on_delete=models.CASCADE, related_name="approvals")
+    module = models.CharField(max_length=40, db_index=True)
+    record_reference = models.CharField(max_length=80)
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.SET_NULL, null=True, blank=True, related_name="workflow_approvals"
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    current_step = models.PositiveSmallIntegerField(default=1)
+    total_steps = models.PositiveSmallIntegerField(default=1)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    step_history = models.JSONField(default=list)
+    requested_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="workflow_requests"
+    )
+    summary = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "ops_workflow_approvals"
         ordering = ["-created_at"]

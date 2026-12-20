@@ -27,6 +27,7 @@ from apps.payroll.serializers import (
 )
 from apps.payroll.services import PayrollService
 from apps.permissions.services import user_has_permission
+from common.exports import csv_download_response
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 
 
@@ -107,6 +108,7 @@ class PayrollRunViewSet(viewsets.ReadOnlyModelViewSet):
         "mark_paid": "approve_payroll",
         "payslips": "view_payroll",
         "statutory_report": "view_payroll",
+        "export_csv": "view_payroll",
     }
     required_permission = "view_payroll"
     filterset_fields = ["year", "month", "status"]
@@ -166,6 +168,37 @@ class PayrollRunViewSet(viewsets.ReadOnlyModelViewSet):
         rtype = (request.query_params.get("type") or "PF").upper()
         report = PayrollService.build_statutory_report(run, rtype)
         return Response({"success": True, "data": report})
+
+    @action(detail=True, methods=["get"], url_path="export-csv")
+    def export_csv(self, request, pk=None):
+        run = self.get_object()
+        headers = [
+            "Employee Code", "Employee Name", "Month", "Year", "Working Days", "Paid Days", "LOP Days",
+            "Gross Earnings", "PF Employee", "ESI Employee", "Professional Tax", "TDS", "LWF Employee",
+            "Loan Recovery", "Total Deductions", "Net Pay",
+        ]
+        rows = [
+            [
+                ps.employee.employee_code,
+                ps.employee.full_name,
+                run.month,
+                run.year,
+                ps.working_days,
+                ps.paid_days,
+                ps.lop_days,
+                ps.gross_earnings,
+                ps.pf_employee,
+                ps.esi_employee,
+                ps.professional_tax,
+                ps.tds,
+                ps.lwf_employee,
+                ps.loan_recovery,
+                ps.total_deductions,
+                ps.net_pay,
+            ]
+            for ps in run.payslips.select_related("employee").all()
+        ]
+        return csv_download_response(f"salary_register_{run.year}_{run.month:02d}.csv", headers, rows)
 
 
 class ESSPayslipView(APIView):

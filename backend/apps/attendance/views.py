@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.audit.services import AuditService
 from apps.permissions.services import user_has_permission
+from common.exports import csv_download_response
 
 from apps.attendance.models import (
     AttendanceLog,
@@ -128,6 +129,30 @@ class AttendanceLogViewSet(viewsets.ModelViewSet):
                 },
             }
         )
+
+    @action(detail=False, methods=["get"], url_path="export-csv")
+    def export_csv(self, request):
+        headers = [
+            "Date", "Employee Code", "Employee Name", "Shift", "Check In", "Check Out",
+            "Work Hours", "Late Minutes", "Source", "Status", "Remarks",
+        ]
+        rows = [
+            [
+                log.attendance_date,
+                log.employee.employee_code,
+                log.employee.full_name,
+                log.shift.name if log.shift else "",
+                log.check_in.isoformat() if log.check_in else "",
+                log.check_out.isoformat() if log.check_out else "",
+                log.work_hours,
+                log.late_minutes,
+                log.source,
+                log.status,
+                log.remarks,
+            ]
+            for log in self.filter_queryset(self.get_queryset())
+        ]
+        return csv_download_response("attendance_report.csv", headers, rows)
 
 
 class AttendanceRegularizationViewSet(viewsets.ModelViewSet):

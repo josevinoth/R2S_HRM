@@ -190,6 +190,16 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "Asia/Kolkata"
+CELERY_BEAT_SCHEDULE = {
+    "daily-hr-reminders": {
+        "task": "apps.enterprise.tasks.run_hr_daily_reminders_task",
+        "schedule": 86400.0,
+    },
+    "daily-subscription-expiry": {
+        "task": "apps.enterprise.tasks.check_expiring_subscriptions_task",
+        "schedule": 86400.0,
+    },
+}
 
 # Email
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

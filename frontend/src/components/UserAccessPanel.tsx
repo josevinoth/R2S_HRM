@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ShieldAlert, ShieldCheck, UserPlus } from "lucide-react";
+import { Pencil, ShieldAlert, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { StatusBadge } from "./StatusBadge";
+import { PhoneInput } from "./PhoneInput";
 
 interface UserAccessPanelProps {
   onAccessUpdated?: () => void;
@@ -14,6 +15,16 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
   const [roles, setRoles] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
+  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone: "",
+    role_id: "",
+    status: "Active",
+    password: "",
+  });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
@@ -126,6 +137,66 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
     }
   };
 
+  const startEditUser = (u: any) => {
+    setMsg("");
+    setErr("");
+    setShowAdd(false);
+    setEditingUser(u);
+    const currentRoleId = u.roles?.[0]?.role__id;
+    setEditForm({
+      first_name: u.first_name || "",
+      last_name: u.last_name || "",
+      email: u.email || "",
+      phone: u.phone || "",
+      role_id: currentRoleId ? String(currentRoleId) : roles[0] ? String(roles[0].id) : "",
+      status: u.status || "Active",
+      password: "",
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setMsg("");
+    setErr("");
+    try {
+      const payload: any = {
+        first_name: editForm.first_name,
+        last_name: editForm.last_name,
+        email: editForm.email,
+        phone: editForm.phone,
+        status: editForm.status,
+      };
+      if (editForm.role_id) payload.role_id = Number(editForm.role_id);
+      if (editForm.password.trim()) payload.password = editForm.password.trim();
+
+      await api.patch(`/company/users/${editingUser.id}/`, payload);
+      setMsg(`Updated user ${editForm.email} successfully.`);
+      setEditingUser(null);
+      await load();
+      onAccessUpdated?.();
+    } catch (error: any) {
+      setErr(error.response?.data?.error?.message || "Failed to update user.");
+    }
+  };
+
+  const handleRemoveUser = async (u: any) => {
+    if (!window.confirm(`Remove portal access for ${u.full_name} (${u.email})? Linked directory employee record will remain intact.`)) {
+      return;
+    }
+    setMsg("");
+    setErr("");
+    try {
+      const res = await api.delete(`/company/users/${u.id}/`);
+      setMsg(res.data.message || `Removed ${u.email}.`);
+      if (editingUser?.id === u.id) setEditingUser(null);
+      await load();
+      onAccessUpdated?.();
+    } catch (error: any) {
+      setErr(error.response?.data?.error?.message || "Failed to remove user.");
+    }
+  };
+
   const eligibleEmployees = employees.filter(
     (e) => !["Terminated", "Inactive"].includes(e.employment_status)
   );
@@ -200,7 +271,11 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
             </div>
-            <div className="col-md-6">
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Phone</label>
+              <PhoneInput size="sm" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+            </div>
+            <div className="col-md-4">
               <label className="form-label small fw-medium">Role *</label>
               <select
                 className="form-select form-select-sm"
@@ -214,10 +289,11 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
                 ))}
               </select>
             </div>
-            <div className="col-md-6">
+            <div className="col-md-4">
               <label className="form-label small fw-medium">Initial Password (optional — blank sends activation link)</label>
               <input
                 type="password"
+                autoComplete="new-password"
                 minLength={8}
                 className="form-control form-control-sm"
                 value={form.password}
@@ -228,6 +304,75 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
           <button type="submit" className="btn btn-sm btn-primary mt-3">
             Save User Access
           </button>
+        </form>
+      )}
+
+      {editingUser && (
+        <form onSubmit={handleSaveEdit} autoComplete="off" className="r2s-card p-4 mb-4 border-primary">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h6 className="fw-bold mb-0 text-primary">Edit User: {editingUser.email}</h6>
+            <button type="button" className="btn btn-sm btn-link text-muted p-0" onClick={() => setEditingUser(null)}>
+              Cancel
+            </button>
+          </div>
+          <div className="row g-3">
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">First Name *</label>
+              <input className="form-control form-control-sm" required value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Last Name</label>
+              <input className="form-control form-control-sm" value={editForm.last_name} onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })} />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Email *</label>
+              <input type="email" className="form-control form-control-sm" required value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Phone</label>
+              <PhoneInput size="sm" value={editForm.phone} onChange={(v) => setEditForm({ ...editForm, phone: v })} />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Role *</label>
+              <select className="form-select form-select-sm" value={editForm.role_id} onChange={(e) => setEditForm({ ...editForm, role_id: e.target.value })}>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-md-4">
+              <label className="form-label small fw-medium">Status</label>
+              <select
+                className="form-select form-select-sm"
+                value={editForm.status}
+                onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                disabled={currentUser?.id === editingUser.id}
+              >
+                <option value="Active">Active</option>
+                <option value="Pending">Pending</option>
+                <option value="Suspended">Suspended</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label small fw-medium">Reset Password (optional)</label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                className="form-control form-control-sm"
+                placeholder="Leave blank to keep existing password"
+                value={editForm.password}
+                onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="d-flex gap-2 mt-3">
+            <button type="submit" className="btn btn-sm btn-primary">Save Changes</button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditingUser(null)}>Cancel</button>
+          </div>
         </form>
       )}
 
@@ -269,29 +414,47 @@ export const UserAccessPanel: React.FC<UserAccessPanelProps> = ({ onAccessUpdate
                       <StatusBadge status={u.status} />
                     </td>
                     <td className="text-end">
-                      {!isSelf && (
+                      <div className="d-inline-flex gap-1">
                         <button
                           type="button"
-                          onClick={() => toggleAccessStatus(u)}
-                          className={`btn btn-sm ${
-                            canDisable
-                              ? isSeparated
-                                ? "btn-danger"
-                                : "btn-outline-danger"
-                              : "btn-outline-success"
-                          } d-inline-flex align-items-center gap-1`}
+                          onClick={() => startEditUser(u)}
+                          className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
                         >
-                          {canDisable ? (
-                            <>
-                              <ShieldAlert size={13} /> Disable Access
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck size={13} /> Restore Access
-                            </>
-                          )}
+                          <Pencil size={13} /> Edit
                         </button>
-                      )}
+                        {!isSelf && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => toggleAccessStatus(u)}
+                              className={`btn btn-sm ${
+                                canDisable
+                                  ? isSeparated
+                                    ? "btn-danger"
+                                    : "btn-outline-danger"
+                                  : "btn-outline-success"
+                              } d-inline-flex align-items-center gap-1`}
+                            >
+                              {canDisable ? (
+                                <>
+                                  <ShieldAlert size={13} /> Disable
+                                </>
+                              ) : (
+                                <>
+                                  <ShieldCheck size={13} /> Restore
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveUser(u)}
+                              className="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                            >
+                              <Trash2 size={13} /> Remove
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

@@ -7,6 +7,9 @@ from apps.operations.models import (
     JobPosting,
     PerformanceReview,
     SupportTicket,
+    Workflow,
+    WorkflowApproval,
+    WorkflowStep,
 )
 
 
@@ -31,15 +34,18 @@ class JobPostingSerializer(serializers.ModelSerializer):
 
 class CandidateApplicationSerializer(serializers.ModelSerializer):
     job_title = serializers.CharField(source="job_posting.title", read_only=True)
+    converted_employee_code = serializers.CharField(source="converted_employee.employee_code", read_only=True, default=None)
 
     class Meta:
         model = CandidateApplication
         fields = [
             "id", "job_posting", "job_title", "full_name", "email", "phone",
             "experience_years", "current_ctc", "expected_ctc", "stage",
-            "interview_date", "rating", "notes", "created_at",
+            "interview_date", "interview_panel", "interview_mode", "interview_feedback",
+            "resume", "converted_employee", "converted_employee_code",
+            "rating", "notes", "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "converted_employee", "converted_employee_code", "created_at"]
 
 
 class AppraisalCycleSerializer(serializers.ModelSerializer):
@@ -102,3 +108,38 @@ class SupportTicketSerializer(serializers.ModelSerializer):
             "description", "status", "resolution_notes", "assigned_to", "created_at",
         ]
         read_only_fields = ["id", "ticket_number", "tenant", "created_by_email", "created_at"]
+
+
+class WorkflowStepSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WorkflowStep
+        fields = ["id", "step_order", "approver_role_code", "approver_label"]
+
+
+class WorkflowSerializer(serializers.ModelSerializer):
+    steps = WorkflowStepSerializer(many=True, read_only=True)
+    department_name = serializers.CharField(source="department.name", read_only=True, default="All Departments")
+
+    class Meta:
+        model = Workflow
+        fields = [
+            "id", "name", "module", "department", "department_name",
+            "min_amount", "max_amount", "is_active", "steps", "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+
+class WorkflowApprovalSerializer(serializers.ModelSerializer):
+    workflow_name = serializers.CharField(source="workflow.name", read_only=True)
+    employee_name = serializers.CharField(source="employee.full_name", read_only=True, default=None)
+    employee_code = serializers.CharField(source="employee.employee_code", read_only=True, default=None)
+
+    class Meta:
+        model = WorkflowApproval
+        fields = [
+            "id", "workflow", "workflow_name", "module", "record_reference",
+            "employee", "employee_code", "employee_name", "amount",
+            "current_step", "total_steps", "status", "step_history",
+            "summary", "created_at",
+        ]
+        read_only_fields = ["id", "workflow", "current_step", "total_steps", "status", "step_history", "created_at"]

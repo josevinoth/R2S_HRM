@@ -10,6 +10,8 @@ from apps.operations.views import (
     HRAnalyticsReportView,
     JobPostingViewSet,
     PerformanceReviewViewSet,
+    WorkflowApprovalViewSet,
+    WorkflowViewSet,
 )
 
 router = DefaultRouter()
@@ -19,6 +21,8 @@ router.register("cycles", AppraisalCycleViewSet, basename="ops-cycles")
 router.register("goals", EmployeeGoalViewSet, basename="ops-goals")
 router.register("reviews", PerformanceReviewViewSet, basename="ops-reviews")
 router.register("expenses", ExpenseClaimViewSet, basename="ops-expenses")
+router.register("workflows", WorkflowViewSet, basename="ops-workflows")
+router.register("workflow-approvals", WorkflowApprovalViewSet, basename="ops-workflow-approvals")
 router.register("support", CompanySupportTicketViewSet, basename="ops-support")
 
 urlpatterns = [

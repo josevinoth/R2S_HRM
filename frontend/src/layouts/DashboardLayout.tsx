@@ -33,6 +33,7 @@ import {
   Megaphone,
   GraduationCap,
   FileClock,
+  GitMerge,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -111,6 +112,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
         { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} /> },
         { label: "HR Letters", to: "/company/hr-letters", icon: <FileText size={18} /> },
+        { label: "Workflows & Approvals", to: "/company/workflows", icon: <GitMerge size={18} /> },
         { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
       ],
     },

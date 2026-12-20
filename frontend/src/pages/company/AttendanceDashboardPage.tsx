@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clock, LogIn, LogOut, CheckCircle, AlertTriangle, FileClock } from "lucide-react";
+import { Clock, LogIn, LogOut, CheckCircle, AlertTriangle, Download, FileClock } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
 import { StatusBadge } from "../../components/StatusBadge";
+import { downloadAuthorizedCsv } from "../../utils/download";
 
 export const AttendanceDashboardPage: React.FC = () => {
   const { hasPermission } = useAuth();
@@ -155,7 +156,18 @@ export const AttendanceDashboardPage: React.FC = () => {
       <div className="row g-4">
         <div className="col-lg-8">
           <div className="r2s-card p-4 h-100">
-            <h6 className="fw-bold mb-3">{canViewAll ? "Company Attendance Logs" : "My Attendance Logs"}</h6>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h6 className="fw-bold mb-0">{canViewAll ? "Company Attendance Logs" : "My Attendance Logs"}</h6>
+              {canViewAll && (
+                <button
+                  type="button"
+                  onClick={() => downloadAuthorizedCsv("/company/time/logs/export-csv/", "attendance_report.csv")}
+                  className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                >
+                  <Download size={14} /> Export CSV
+                </button>
+              )}
+            </div>
             <div className="table-responsive">
               <table className="table table-sm align-middle mb-0">
                 <thead className="table-light">

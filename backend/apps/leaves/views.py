@@ -19,6 +19,7 @@ from apps.leaves.serializers import (
 from apps.leaves.services import LeaveService
 from apps.notifications.services import NotificationService
 from apps.permissions.services import user_has_permission
+from common.exports import csv_download_response
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
@@ -76,6 +77,7 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
     required_module = "LEAVE"
     action_permission_map = {
         "review": "approve_leave",
+        "export_csv": "manage_leave",
     }
     permission_map = {
         "GET": None,
@@ -125,6 +127,28 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         except DjangoValidationError as exc:
             return Response({"success": False, "error": {"message": exc.messages[0]}}, status=400)
         return Response({"success": True, "data": LeaveRequestSerializer(updated).data})
+
+    @action(detail=False, methods=["get"], url_path="export-csv")
+    def export_csv(self, request):
+        headers = [
+            "Employee Code", "Employee Name", "Leave Type", "Start Date", "End Date",
+            "Total Days", "Half Day", "Status", "Reason",
+        ]
+        rows = [
+            [
+                r.employee.employee_code,
+                r.employee.full_name,
+                r.leave_type.name,
+                r.start_date,
+                r.end_date,
+                r.total_days,
+                "Yes" if r.is_half_day else "No",
+                r.status,
+                r.reason,
+            ]
+            for r in self.filter_queryset(self.get_queryset())
+        ]
+        return csv_download_response("leave_report.csv", headers, rows)
 
 
 class ESSLeaveView(APIView):

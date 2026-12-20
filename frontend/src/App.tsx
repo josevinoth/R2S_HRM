@@ -57,6 +57,7 @@ import { ShiftRosterPage } from "./pages/company/ShiftRosterPage";
 import { TimesheetsPage } from "./pages/company/TimesheetsPage";
 import { TrainingLmsPage } from "./pages/company/TrainingLmsPage";
 import { HRLettersPage } from "./pages/company/HRLettersPage";
+import { WorkflowsPage } from "./pages/company/WorkflowsPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -128,6 +129,7 @@ export const App: React.FC = () => (
           <Route path="training" element={<ProtectedRoute requiredModule="LEARNING"><TrainingLmsPage /></ProtectedRoute>} />
           <Route path="announcements" element={<ProtectedRoute requiredModule="CORE_HR"><AnnouncementsPoliciesPage /></ProtectedRoute>} />
           <Route path="hr-letters" element={<ProtectedRoute requiredModule="CORE_HR"><HRLettersPage /></ProtectedRoute>} />
+          <Route path="workflows" element={<ProtectedRoute requiredModule="CORE_HR"><WorkflowsPage /></ProtectedRoute>} />
           <Route path="reports" element={<ProtectedRoute requiredModule="REPORTS"><HRReportsPage /></ProtectedRoute>} />
           <Route path="support" element={<CompanySupportPage />} />
           <Route path="my-payslips" element={<ProtectedRoute requiredModule="PAYROLL"><MyPayslipsPage /></ProtectedRoute>} />
