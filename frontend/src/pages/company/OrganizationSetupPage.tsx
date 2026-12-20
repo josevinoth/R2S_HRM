@@ -6,16 +6,14 @@ export const OrganizationSetupPage: React.FC = () => {
   const [departments, setDepartments] = useState<any[]>([]);
   const [designations, setDesignations] = useState<any[]>([]);
   const [deptName, setDeptName] = useState("");
-  const [deptCode, setDeptCode] = useState("");
   const [desigTitle, setDesigTitle] = useState("");
-  const [desigCode, setDesigCode] = useState("");
   const [desigLevel, setDesigLevel] = useState("");
 
   const [editDeptId, setEditDeptId] = useState<number | null>(null);
-  const [editDeptForm, setEditDeptForm] = useState({ name: "", code: "" });
+  const [editDeptName, setEditDeptName] = useState("");
 
   const [editDesigId, setEditDesigId] = useState<number | null>(null);
-  const [editDesigForm, setEditDesigForm] = useState({ title: "", code: "", level: "" });
+  const [editDesigForm, setEditDesigForm] = useState({ title: "", level: "" });
 
   const [err, setErr] = useState("");
 
@@ -32,9 +30,8 @@ export const OrganizationSetupPage: React.FC = () => {
     e.preventDefault();
     setErr("");
     try {
-      await api.post("/company/hr/departments/", { name: deptName, code: deptCode });
+      await api.post("/company/hr/departments/", { name: deptName });
       setDeptName("");
-      setDeptCode("");
       load();
     } catch (error: any) {
       setErr(error.response?.data?.error?.message || "Failed to add department.");
@@ -44,7 +41,7 @@ export const OrganizationSetupPage: React.FC = () => {
   const saveDeptEdit = async (id: number) => {
     setErr("");
     try {
-      await api.patch(`/company/hr/departments/${id}/`, editDeptForm);
+      await api.patch(`/company/hr/departments/${id}/`, { name: editDeptName });
       setEditDeptId(null);
       load();
     } catch (error: any) {
@@ -66,9 +63,8 @@ export const OrganizationSetupPage: React.FC = () => {
     e.preventDefault();
     setErr("");
     try {
-      await api.post("/company/hr/designations/", { title: desigTitle, code: desigCode, level: desigLevel });
+      await api.post("/company/hr/designations/", { title: desigTitle, level: desigLevel });
       setDesigTitle("");
-      setDesigCode("");
       setDesigLevel("");
       load();
     } catch (error: any) {
@@ -100,7 +96,7 @@ export const OrganizationSetupPage: React.FC = () => {
   return (
     <div>
       <h4 className="fw-bold mb-1">Departments &amp; Designations</h4>
-      <p className="text-muted small mb-4">Configure, edit, and manage your organization structure</p>
+      <p className="text-muted small mb-4">Configure, edit, and manage your organization structure (codes auto-generate as DEP_000X / DES_000X)</p>
 
       {err && <div className="alert alert-danger py-2 small">{err}</div>}
 
@@ -109,9 +105,15 @@ export const OrganizationSetupPage: React.FC = () => {
           <div className="r2s-card p-4 h-100">
             <h6 className="fw-bold mb-3">Departments</h6>
             <form onSubmit={addDept} className="row g-2 mb-3">
-              <div className="col-5"><input className="form-control form-control-sm" placeholder="Name (e.g. Engineering)" required value={deptName} onChange={(e) => setDeptName(e.target.value)} /></div>
-              <div className="col-4"><input className="form-control form-control-sm" placeholder="Code (ENG)" required value={deptCode} onChange={(e) => setDeptCode(e.target.value.toUpperCase())} /></div>
-              <div className="col-3"><button type="submit" className="btn btn-sm btn-primary w-100">Add</button></div>
+              <div className="col-6">
+                <input className="form-control form-control-sm" placeholder="Name (e.g. Engineering)" required value={deptName} onChange={(e) => setDeptName(e.target.value)} />
+              </div>
+              <div className="col-3">
+                <input className="form-control form-control-sm" value="Auto (DEP_000X)" disabled readOnly title="Auto-generated department code" />
+              </div>
+              <div className="col-3">
+                <button type="submit" className="btn btn-sm btn-primary w-100">Add</button>
+              </div>
             </form>
             <table className="table table-sm align-middle mb-0">
               <thead className="table-light"><tr><th>Code</th><th>Department</th><th>Employees</th><th className="text-end">Actions</th></tr></thead>
@@ -120,8 +122,8 @@ export const OrganizationSetupPage: React.FC = () => {
                   <tr key={d.id}>
                     {editDeptId === d.id ? (
                       <>
-                        <td><input className="form-control form-control-sm" value={editDeptForm.code} onChange={(e) => setEditDeptForm({ ...editDeptForm, code: e.target.value.toUpperCase() })} /></td>
-                        <td><input className="form-control form-control-sm" value={editDeptForm.name} onChange={(e) => setEditDeptForm({ ...editDeptForm, name: e.target.value })} /></td>
+                        <td className="small font-monospace text-muted">{d.code}</td>
+                        <td><input className="form-control form-control-sm" value={editDeptName} onChange={(e) => setEditDeptName(e.target.value)} /></td>
                         <td className="small">{d.employee_count}</td>
                         <td className="text-end">
                           <div className="btn-group btn-group-sm">
@@ -132,13 +134,13 @@ export const OrganizationSetupPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <td className="small fw-semibold">{d.code}</td>
+                        <td className="small fw-semibold font-monospace">{d.code}</td>
                         <td className="small">{d.name}</td>
                         <td className="small">{d.employee_count}</td>
                         <td className="text-end">
                           <div className="btn-group btn-group-sm">
                             <button
-                              onClick={() => { setEditDeptId(d.id); setEditDeptForm({ name: d.name, code: d.code }); }}
+                              onClick={() => { setEditDeptId(d.id); setEditDeptName(d.name); }}
                               className="btn btn-outline-primary"
                               title="Edit"
                             >
@@ -162,10 +164,18 @@ export const OrganizationSetupPage: React.FC = () => {
           <div className="r2s-card p-4 h-100">
             <h6 className="fw-bold mb-3">Designations</h6>
             <form onSubmit={addDesig} className="row g-2 mb-3">
-              <div className="col-4"><input className="form-control form-control-sm" placeholder="Title" required value={desigTitle} onChange={(e) => setDesigTitle(e.target.value)} /></div>
-              <div className="col-3"><input className="form-control form-control-sm" placeholder="Code" required value={desigCode} onChange={(e) => setDesigCode(e.target.value.toUpperCase())} /></div>
-              <div className="col-2"><input className="form-control form-control-sm" placeholder="Level" value={desigLevel} onChange={(e) => setDesigLevel(e.target.value)} /></div>
-              <div className="col-3"><button type="submit" className="btn btn-sm btn-primary w-100">Add</button></div>
+              <div className="col-5">
+                <input className="form-control form-control-sm" placeholder="Title" required value={desigTitle} onChange={(e) => setDesigTitle(e.target.value)} />
+              </div>
+              <div className="col-3">
+                <input className="form-control form-control-sm" value="Auto (DES_000X)" disabled readOnly title="Auto-generated designation code" />
+              </div>
+              <div className="col-2">
+                <input className="form-control form-control-sm" placeholder="Level" value={desigLevel} onChange={(e) => setDesigLevel(e.target.value)} />
+              </div>
+              <div className="col-2">
+                <button type="submit" className="btn btn-sm btn-primary w-100">Add</button>
+              </div>
             </form>
             <table className="table table-sm align-middle mb-0">
               <thead className="table-light"><tr><th>Code</th><th>Title</th><th>Level</th><th className="text-end">Actions</th></tr></thead>
@@ -174,7 +184,7 @@ export const OrganizationSetupPage: React.FC = () => {
                   <tr key={d.id}>
                     {editDesigId === d.id ? (
                       <>
-                        <td><input className="form-control form-control-sm" value={editDesigForm.code} onChange={(e) => setEditDesigForm({ ...editDesigForm, code: e.target.value.toUpperCase() })} /></td>
+                        <td className="small font-monospace text-muted">{d.code}</td>
                         <td><input className="form-control form-control-sm" value={editDesigForm.title} onChange={(e) => setEditDesigForm({ ...editDesigForm, title: e.target.value })} /></td>
                         <td><input className="form-control form-control-sm" value={editDesigForm.level} onChange={(e) => setEditDesigForm({ ...editDesigForm, level: e.target.value })} /></td>
                         <td className="text-end">
@@ -186,13 +196,13 @@ export const OrganizationSetupPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <td className="small fw-semibold">{d.code}</td>
+                        <td className="small fw-semibold font-monospace">{d.code}</td>
                         <td className="small">{d.title}</td>
                         <td className="small">{d.level || "—"}</td>
                         <td className="text-end">
                           <div className="btn-group btn-group-sm">
                             <button
-                              onClick={() => { setEditDesigId(d.id); setEditDesigForm({ title: d.title, code: d.code, level: d.level || "" }); }}
+                              onClick={() => { setEditDesigId(d.id); setEditDesigForm({ title: d.title, level: d.level || "" }); }}
                               className="btn btn-outline-primary"
                               title="Edit"
                             >

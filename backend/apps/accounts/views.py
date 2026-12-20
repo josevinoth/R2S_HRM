@@ -231,10 +231,13 @@ class ForgotPasswordView(APIView):
     serializer_class = ForgotPasswordSerializer
 
     def post(self, request):
+        from django.conf import settings
+
         serializer = ForgotPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"].strip().lower()
         user = User.objects.filter(email__iexact=email, is_active=True).first()
+        dev_reset_url = None
         if user:
             token_obj = AccountToken.objects.create(
                 user=user,
@@ -247,6 +250,8 @@ class ForgotPasswordView(APIView):
                 token=str(token_obj.token),
                 tenant_id=membership.tenant_id if membership else None,
             )
+            if settings.DEBUG and "console" in str(settings.EMAIL_BACKEND).lower():
+                dev_reset_url = f"/reset-password?token={token_obj.token}"
             AuditService.log(
                 action="PASSWORD_RESET_REQUESTED",
                 module="Auth",
@@ -255,9 +260,13 @@ class ForgotPasswordView(APIView):
                 request=request,
                 success=True,
             )
-        return Response(
-            {"success": True, "message": "If an account exists with this email, a reset link has been sent."}
-        )
+        payload = {
+            "success": True,
+            "message": "If an account exists with this email, a reset link has been sent.",
+        }
+        if dev_reset_url:
+            payload["dev_reset_url"] = dev_reset_url
+        return Response(payload)
 
 
 class ResetPasswordView(APIView):
@@ -277,16 +286,33 @@ class ResetPasswordView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         user = token_obj.user
+        if user.status == User.Status.SUSPENDED:
+            return Response(
+                {"success": False, "error": {"message": "Account is suspended. Contact your administrator."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         user.set_password(serializer.validated_data["new_password"])
         user.failed_login_attempts = 0
         user.locked_until = None
-        user.save(update_fields=["password", "failed_login_attempts", "locked_until", "updated_at"])
+        if user.status == User.Status.PENDING:
+            user.status = User.Status.ACTIVE
+            user.email_verified = True
+        user.save(
+            update_fields=[
+                "password",
+                "failed_login_attempts",
+                "locked_until",
+                "status",
+                "email_verified",
+                "updated_at",
+            ]
+        )
         token_obj.used_at = timezone.now()
         token_obj.save(update_fields=["used_at"])
         AuditService.log(
             action="PASSWORD_RESET_COMPLETED", module="Auth", user=user, request=request, success=True
         )
-        return Response({"success": True, "message": "Password reset successfully."})
+        return Response({"success": True, "message": "Password reset successfully. You can now sign in."})
 
 
 class ActivateAccountView(APIView):

@@ -1,3 +1,4 @@
+import uuid
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -30,6 +31,18 @@ from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTen
 from common.referential_integrity import ProtectedDeleteMixin
 
 
+def _save_with_auto_code(serializer, tenant, prefix: str):
+    """Save Department/Designation, auto-generating `<PREFIX>_<0000+id>` when code is blank."""
+    with transaction.atomic():
+        raw_code = (serializer.validated_data.get("code") or "").strip()
+        if raw_code:
+            return serializer.save(tenant=tenant, code=raw_code.upper())
+        obj = serializer.save(tenant=tenant, code=f"__TMP_{uuid.uuid4().hex[:12]}")
+        obj.code = f"{prefix}_{obj.id:04d}"
+        obj.save(update_fields=["code", "updated_at"])
+        return obj
+
+
 class DepartmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     serializer_class = DepartmentSerializer
     permission_classes = [HasTenantPermission]
@@ -54,7 +67,7 @@ class DepartmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         return Department.objects.filter(tenant=self.request.tenant).select_related("head_of_department")
 
     def perform_create(self, serializer):
-        serializer.save(tenant=self.request.tenant)
+        _save_with_auto_code(serializer, self.request.tenant, "DEP")
 
     @transaction.atomic
     def perform_update(self, serializer):
@@ -98,7 +111,7 @@ class DesignationViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         return Designation.objects.filter(tenant=self.request.tenant).select_related("department")
 
     def perform_create(self, serializer):
-        serializer.save(tenant=self.request.tenant)
+        _save_with_auto_code(serializer, self.request.tenant, "DES")
 
     @transaction.atomic
     def perform_update(self, serializer):

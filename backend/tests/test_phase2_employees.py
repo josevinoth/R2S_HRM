@@ -197,3 +197,15 @@ def test_phase2_ess_self_service_and_bulk_import(phase2_tenants):
     upd = ess_client.patch("/api/v1/company/hr/ess/me/", {"phone": "9876543210"}, format="json")
     assert upd.status_code == 200
     assert upd.data["employee"]["phone"] == "9876543210"
+
+
+@pytest.mark.django_db
+def test_department_and_designation_auto_codes(phase2_tenants):
+    client_a = _auth_client("alice_p2@alpha.com", "Password123!")
+    d_res = client_a.post("/api/v1/company/hr/departments/", {"name": "Product"}, format="json")
+    assert d_res.status_code == 201
+    assert d_res.data["code"] == f"DEP_{d_res.data['id']:04d}"
+
+    g_res = client_a.post("/api/v1/company/hr/designations/", {"title": "Principal Architect", "level": "L5"}, format="json")
+    assert g_res.status_code == 201
+    assert g_res.data["code"] == f"DES_{g_res.data['id']:04d}"

@@ -36,6 +36,9 @@ class DepartmentSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+        extra_kwargs = {
+            "code": {"required": False, "allow_blank": True},
+        }
 
     def get_employee_count(self, obj):
         return obj.employees.count()
@@ -58,6 +61,9 @@ class DesignationSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+        extra_kwargs = {
+            "code": {"required": False, "allow_blank": True},
+        }
 
 
 class EmployeeListSerializer(serializers.ModelSerializer):
