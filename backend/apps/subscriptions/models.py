@@ -64,6 +64,11 @@ class Subscription(TimeStampedModel):
         max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.PENDING
     )
     renewal_date = models.DateField(null=True, blank=True)
+    enabled_modules_override = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Optional custom module list for trial or custom subscriptions.",
+    )
 
     class Meta:
         db_table = "saas_subscriptions"
@@ -72,6 +77,10 @@ class Subscription(TimeStampedModel):
             models.Index(fields=["tenant", "subscription_status"]),
             models.Index(fields=["end_date"]),
         ]
+
+    @property
+    def resolved_enabled_modules(self):
+        return list(self.enabled_modules_override or self.subscription_plan.enabled_modules or [])
 
     def __str__(self):
         return f"{self.tenant.tenant_code} - {self.subscription_plan.plan_code} ({self.subscription_status})"

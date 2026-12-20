@@ -31,6 +31,9 @@ export interface TenantInfo {
   date_format?: string;
   financial_year_start?: string;
   status: "Pending" | "Active" | "Suspended" | "Inactive";
+  subscription_status?: string | null;
+  trial_end_date?: string | null;
+  is_trial?: boolean;
   employee_limit?: number;
   employee_count?: number;
   active_subscription?: SubscriptionSummary | null;

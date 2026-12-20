@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from "react";
+import { Printer } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
+import { PrintablePayslipModal } from "../../components/PrintablePayslipModal";
 
 export const MyPayslipsPage: React.FC = () => {
+  const { tenant } = useAuth();
   const [data, setData] = useState<any>(null);
+  const [activePayslip, setActivePayslip] = useState<any>(null);
   const [decl, setDecl] = useState({
     financial_year: "2026-2027",
     tax_regime: "New",
@@ -47,7 +52,7 @@ export const MyPayslipsPage: React.FC = () => {
             <h6 className="fw-bold mb-3">Published Payslips</h6>
             <table className="table table-sm mb-0">
               <thead className="table-light">
-                <tr><th>Month/Year</th><th>Gross</th><th>Deductions</th><th>TDS</th><th>Net Pay</th></tr>
+                <tr><th>Month/Year</th><th>Gross</th><th>Deductions</th><th>TDS</th><th>Net Pay</th><th></th></tr>
               </thead>
               <tbody>
                 {(data.payslips || []).map((p: any) => (
@@ -57,10 +62,15 @@ export const MyPayslipsPage: React.FC = () => {
                     <td className="small">₹{p.total_deductions}</td>
                     <td className="small">₹{p.tds}</td>
                     <td className="small fw-bold text-success">₹{p.net_pay}</td>
+                    <td className="text-end">
+                      <button type="button" onClick={() => setActivePayslip(p)} className="btn btn-sm btn-outline-primary py-0 px-2">
+                        <Printer size={13} className="me-1" /> Print
+                      </button>
+                    </td>
                   </tr>
                 ))}
                 {(!data.payslips || data.payslips.length === 0) && (
-                  <tr><td colSpan={5} className="text-muted small py-3 text-center">No published payslips yet.</td></tr>
+                  <tr><td colSpan={6} className="text-muted small py-3 text-center">No published payslips yet.</td></tr>
                 )}
               </tbody>
             </table>
@@ -94,6 +104,12 @@ export const MyPayslipsPage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <PrintablePayslipModal
+        payslip={activePayslip}
+        companyName={tenant?.company_name}
+        onClose={() => setActivePayslip(null)}
+      />
     </div>
   );
 };

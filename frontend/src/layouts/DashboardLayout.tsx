@@ -29,10 +29,12 @@ import {
   Sun,
   Moon,
   Laptop,
+  Lock,
   UserMinus,
   Megaphone,
   GraduationCap,
   FileClock,
+  GitMerge,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -111,6 +113,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
         { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} /> },
         { label: "HR Letters", to: "/company/hr-letters", icon: <FileText size={18} /> },
+        { label: "Workflows & Approvals", to: "/company/workflows", icon: <GitMerge size={18} /> },
         { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
       ],
     },
@@ -209,7 +212,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
   const navGroups =
     mode === "superadmin"
       ? superAdminGroups
-      : companyGroups.filter((g) => hasModule(g.moduleCode));
+      : companyGroups;
 
   const handleLogout = async () => {
     await logout();
@@ -263,39 +266,61 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         </div>
 
         <nav className="py-2 flex-grow-1 overflow-auto">
-          {navGroups.map((group, gIdx) => (
-            <div key={group.title} className={gIdx > 0 ? "mt-2 pt-2 border-top border-white border-opacity-10" : ""}>
-              {!collapsed && (
-                <div className="r2s-nav-group-label">
-                  <span>{group.title}</span>
-                  {group.moduleCode && (
-                    <span className="r2s-module-tag">{group.moduleCode}</span>
-                  )}
-                </div>
-              )}
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  title={collapsed ? `${item.label} (${group.title})` : undefined}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
-                >
-                  <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="flex-grow-1 text-truncate">{item.label}</span>
-                      {item.upcoming && (
-                        <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
-                          Soon
-                        </span>
+          {navGroups.map((group, gIdx) => {
+            const groupEnabled = mode === "superadmin" || hasModule(group.moduleCode);
+            return (
+              <div key={group.title} className={gIdx > 0 ? "mt-2 pt-2 border-top border-white border-opacity-10" : ""}>
+                {!collapsed && (
+                  <div className="r2s-nav-group-label">
+                    <span>{group.title}</span>
+                    {group.moduleCode && (
+                      <span className={`r2s-module-tag ${groupEnabled ? "" : "locked"}`}>
+                        {groupEnabled ? group.moduleCode : "LOCKED"}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {group.items.map((item) =>
+                  groupEnabled ? (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      title={collapsed ? `${item.label} (${group.title})` : undefined}
+                      onClick={() => setSidebarOpen(false)}
+                      className={({ isActive }) => `r2s-nav-link ${isActive ? "active" : ""}`}
+                    >
+                      <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
+                      {!collapsed && (
+                        <>
+                          <span className="flex-grow-1 text-truncate">{item.label}</span>
+                          {item.upcoming && (
+                            <span className="badge bg-secondary bg-opacity-50 text-light" style={{ fontSize: "0.65rem" }}>
+                              Soon
+                            </span>
+                          )}
+                        </>
                       )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+                    </NavLink>
+                  ) : (
+                    <div
+                      key={item.to}
+                      aria-disabled="true"
+                      title={`${item.label} — Not enabled in your active plan/demo`}
+                      className="r2s-nav-link r2s-nav-disabled"
+                    >
+                      <span className="d-inline-flex flex-shrink-0">{item.icon}</span>
+                      {!collapsed && (
+                        <>
+                          <span className="flex-grow-1 text-truncate">{item.label}</span>
+                          <Lock size={12} className="flex-shrink-0 opacity-75" />
+                        </>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="p-3 border-top border-secondary border-opacity-25">
@@ -325,6 +350,14 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
                 ? "Platform Administration"
                 : tenant?.company_name || "Company"}
             </span>
+            {mode === "company" && tenant?.is_trial && tenant.trial_end_date && (
+              <span
+                className="badge rounded-pill d-none d-md-inline-flex align-items-center"
+                style={{ backgroundColor: "rgba(61, 210, 204, 0.2)", color: "#3DD2CC", fontSize: "0.73rem" }}
+              >
+                14-Day Trial · Ends {tenant.trial_end_date}
+              </span>
+            )}
           </div>
 
           <div className="d-flex align-items-center gap-3">

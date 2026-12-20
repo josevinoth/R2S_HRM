@@ -13,7 +13,7 @@ export const SaasUsersPage: React.FC = () => {
   return (
     <div>
       <h4 className="fw-bold mb-1">Platform User Directory</h4>
-      <p className="text-muted small mb-4">All Super Admins and Tenant Users across R2S HRMS Cloud</p>
+      <p className="text-muted small mb-4">All Super Admins and Tenant Users across R2S HRMS Cloud (read-only; managed by each Company Admin)</p>
       <div className="r2s-card p-3 mb-3">
         <input
           className="form-control"

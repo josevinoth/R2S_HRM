@@ -59,14 +59,17 @@ class SubscriptionService:
         billing_cycle: str = Subscription.BillingCycle.MONTHLY,
         employee_count: int = 50,
         start_as_trial: bool = False,
+        trial_days: int = None,
         grace_period_days: int = 7,
+        enabled_modules_override: list = None,
     ) -> Subscription:
         today = timezone.now().date()
         effective_count = max(employee_count, plan.minimum_employee_count)
         monthly_amount, annual_amount = SubscriptionService.calculate_amounts(plan, effective_count)
 
-        if start_as_trial and plan.trial_days > 0:
-            trial_end = today + timedelta(days=plan.trial_days)
+        effective_trial_days = trial_days if trial_days is not None else plan.trial_days
+        if start_as_trial and effective_trial_days > 0:
+            trial_end = today + timedelta(days=effective_trial_days)
             end_date = trial_end
             sub_status = Subscription.Status.TRIAL
             payment_status = Subscription.PaymentStatus.PENDING
@@ -94,6 +97,7 @@ class SubscriptionService:
             subscription_status=sub_status,
             payment_status=payment_status,
             renewal_date=end_date,
+            enabled_modules_override=list(enabled_modules_override or []),
         )
         return sub
 
@@ -142,21 +146,34 @@ class SubscriptionService:
         return subscription
 
     @staticmethod
-    def get_enabled_modules(tenant) -> list:
+    def get_active_subscription(tenant):
         if not tenant:
-            return []
+            return None
         sub = (
             Subscription.objects.select_related("subscription_plan")
-            .filter(
-                tenant=tenant,
-                subscription_status__in=[Subscription.Status.ACTIVE, Subscription.Status.TRIAL],
-            )
+            .filter(tenant=tenant)
             .order_by("-created_at")
             .first()
         )
         if not sub:
+            return None
+        SubscriptionService.check_and_expire_subscription(sub)
+        if sub.subscription_status in (Subscription.Status.ACTIVE, Subscription.Status.TRIAL):
+            return sub
+        return None
+
+    @staticmethod
+    def has_active_access(tenant) -> bool:
+        if not tenant:
+            return False
+        return SubscriptionService.get_active_subscription(tenant) is not None
+
+    @staticmethod
+    def get_enabled_modules(tenant) -> list:
+        sub = SubscriptionService.get_active_subscription(tenant)
+        if not sub:
             return []
-        return list(sub.subscription_plan.enabled_modules or [])
+        return sub.resolved_enabled_modules
 
     @staticmethod
     def is_module_enabled(tenant, module_code: str) -> bool:

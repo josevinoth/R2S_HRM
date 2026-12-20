@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { Download } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatusBadge } from "../../components/StatusBadge";
+import { downloadAuthorizedCsv } from "../../utils/download";
 
 export const LeaveManagementPage: React.FC = () => {
   const { hasPermission } = useAuth();
@@ -165,7 +167,18 @@ export const LeaveManagementPage: React.FC = () => {
         <div className={ess?.employee ? "col-lg-8" : "col-12"}>
           {(canApprove || canManage) && (
             <div className="r2s-card p-4 mb-4">
-              <h6 className="fw-bold mb-3">Team Leave Approval Queue</h6>
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h6 className="fw-bold mb-0">Team Leave Approval Queue</h6>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => downloadAuthorizedCsv("/company/leaves/requests/export-csv/", "leave_report.csv")}
+                    className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                )}
+              </div>
               <div className="table-responsive">
                 <table className="table table-sm align-middle mb-0">
                   <thead className="table-light">

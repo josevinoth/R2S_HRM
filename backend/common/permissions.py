@@ -2,6 +2,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 
 from apps.permissions.services import user_has_permission
+from apps.subscriptions.models import Subscription
 from apps.subscriptions.services import SubscriptionService
 
 
@@ -29,7 +30,7 @@ class IsTenantUser(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         tenant = getattr(request, "tenant", None)
-        return bool(
+        base_ok = bool(
             user
             and user.is_authenticated
             and user.is_active
@@ -38,6 +39,13 @@ class IsTenantUser(BasePermission):
             and tenant is not None
             and tenant.status == "Active"
         )
+        if not base_ok:
+            return False
+        if Subscription.objects.filter(tenant=tenant).exists() and not SubscriptionService.has_active_access(tenant):
+            raise PermissionDenied(
+                "Your 14-day free trial or subscription has expired. Access is denied."
+            )
+        return True
 
 
 class HasSubscriptionModule(BasePermission):

@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, IndianRupee, Play, Printer, Users } from "lucide-react";
+import { CheckCircle2, Download, IndianRupee, Play, Users } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
 import { StatusBadge } from "../../components/StatusBadge";
+import { PrintablePayslipModal } from "../../components/PrintablePayslipModal";
+import { downloadAuthorizedCsv } from "../../utils/download";
 
 export const PayrollDashboardPage: React.FC = () => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, tenant } = useAuth();
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -145,7 +147,18 @@ export const PayrollDashboardPage: React.FC = () => {
 
         <div className="col-lg-8">
           <div className="r2s-card p-3 h-100">
-            <h6 className="fw-bold mb-3">Generated Payslips</h6>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h6 className="fw-bold mb-0">Generated Payslips</h6>
+              {selectedRun && (
+                <button
+                  type="button"
+                  onClick={() => downloadAuthorizedCsv(`/company/payroll/runs/${selectedRun.id}/export-csv/`, `salary_register_${selectedRun.year}_${selectedRun.month}.csv`)}
+                  className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                >
+                  <Download size={14} /> Salary Register (.csv)
+                </button>
+              )}
+            </div>
             <div className="table-responsive">
               <table className="table table-sm align-middle mb-0">
                 <thead className="table-light">
@@ -181,48 +194,11 @@ export const PayrollDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {activePayslip && (
-        <div className="modal d-block bg-dark bg-opacity-50" tabIndex={-1}>
-          <div className="modal-dialog modal-lg">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h6 className="modal-title fw-bold">
-                  Payslip — {activePayslip.employee_name} ({activePayslip.month}/{activePayslip.year})
-                </h6>
-                <button type="button" className="btn-close" onClick={() => setActivePayslip(null)} />
-              </div>
-              <div className="modal-body small">
-                <div className="row g-3 mb-3">
-                  <div className="col-md-6">
-                    <h6 className="fw-bold text-primary">Earnings</h6>
-                    {Object.entries(activePayslip.earnings_breakdown || {}).map(([k, v]: any) => (
-                      <div key={k} className="d-flex justify-content-between border-bottom py-1"><span>{k}</span><strong>₹{v}</strong></div>
-                    ))}
-                    <div className="d-flex justify-content-between pt-2 fw-bold"><span>Gross Earnings</span><span>₹{activePayslip.gross_earnings}</span></div>
-                  </div>
-                  <div className="col-md-6">
-                    <h6 className="fw-bold text-danger">Deductions</h6>
-                    {Object.entries(activePayslip.deductions_breakdown || {}).map(([k, v]: any) => (
-                      <div key={k} className="d-flex justify-content-between border-bottom py-1"><span>{k}</span><strong>₹{v}</strong></div>
-                    ))}
-                    <div className="d-flex justify-content-between pt-2 fw-bold"><span>Total Deductions</span><span>₹{activePayslip.total_deductions}</span></div>
-                  </div>
-                </div>
-                <div className="p-3 rounded-3 bg-success-subtle text-success d-flex justify-content-between align-items-center fw-bold fs-6">
-                  <span>Net Payable</span>
-                  <span>₹{activePayslip.net_pay}</span>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button onClick={() => window.print()} className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
-                  <Printer size={15} /> Print
-                </button>
-                <button onClick={() => setActivePayslip(null)} className="btn btn-sm btn-secondary">Close</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <PrintablePayslipModal
+        payslip={activePayslip}
+        companyName={tenant?.company_name}
+        onClose={() => setActivePayslip(null)}
+      />
     </div>
   );
 };

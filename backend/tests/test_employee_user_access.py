@@ -118,3 +118,75 @@ def test_pull_employee_for_user_access_manual_disable_and_auto_revoke_on_termina
 
     # Cross-tenant guard
     assert client_b.patch(f"/api/v1/company/users/{user_id}/", {"status": "Active"}, format="json").status_code == 404
+
+
+@pytest.mark.django_db
+def test_only_company_admin_can_edit_and_remove_company_users(access_tenants):
+    from apps.employees.models import Employee
+    from common.tenant_context import tenant_context
+
+    tenant_a = access_tenants["tenant_a"]
+    sa_client = _auth("sa_acc@r2shrms.com", "Password123!")
+    client_a = _auth("alice_acc@alpha.com", "Password123!")
+    client_b = _auth("bob_acc@beta.com", "Password123!")
+
+    # Company Admin creates employee + portal login user
+    emp_res = client_a.post(
+        "/api/v1/company/hr/employees/",
+        {"employee_code": "EA-99", "first_name": "Dev", "last_name": "Sen", "email": "dev@alpha.com", "employment_status": "Active"},
+        format="json",
+    )
+    emp_id = emp_res.data["data"]["id"]
+    emp_role = Role.objects.get(tenant=None, code="EMPLOYEE")
+    u_res = client_a.post(
+        "/api/v1/company/users/",
+        {
+            "employee_id": emp_id,
+            "first_name": "Dev",
+            "last_name": "Sen",
+            "email": "dev@alpha.com",
+            "role_id": emp_role.id,
+            "password": "DevPass@2026",
+        },
+        format="json",
+    )
+    assert u_res.status_code == 201
+    dev_id = u_res.data["user"]["id"]
+
+    # Platform Super Admin must NOT be allowed to edit or remove company users
+    assert sa_client.patch(f"/api/v1/saas/tenants/{tenant_a.id}/users/{dev_id}/", {"first_name": "Hacked"}, format="json").status_code == 404
+    assert sa_client.delete(f"/api/v1/saas/tenants/{tenant_a.id}/users/{dev_id}/").status_code == 404
+    assert sa_client.patch(f"/api/v1/saas/users/{dev_id}/", {"first_name": "Hacked"}, format="json").status_code == 404
+    assert sa_client.delete(f"/api/v1/saas/users/{dev_id}/").status_code == 404
+    assert sa_client.patch(f"/api/v1/company/users/{dev_id}/", {"first_name": "Hacked"}, format="json").status_code == 403
+    assert sa_client.delete(f"/api/v1/company/users/{dev_id}/").status_code == 403
+
+    # Cross-tenant Company Admin is blocked
+    assert client_b.patch(f"/api/v1/company/users/{dev_id}/", {"first_name": "Hacked"}, format="json").status_code == 404
+    assert client_b.delete(f"/api/v1/company/users/{dev_id}/").status_code == 404
+
+    # Respective Company Admin CAN edit phone, role, name, email & password
+    hr_role = Role.objects.get(tenant=None, code="HR_ADMIN")
+    assert (
+        client_a.patch(
+            f"/api/v1/company/users/{dev_id}/",
+            {
+                "first_name": "Devansh",
+                "email": "devansh@alpha.com",
+                "phone": "+91 9123456780",
+                "role_id": hr_role.id,
+                "password": "DevPassNew@2026",
+            },
+            format="json",
+        ).status_code
+        == 200
+    )
+    _auth("devansh@alpha.com", "DevPassNew@2026")
+
+    # Respective Company Admin CAN remove user -> Employee directory record survives with user=None
+    del_co = client_a.delete(f"/api/v1/company/users/{dev_id}/")
+    assert del_co.status_code == 200
+    assert not User.objects.filter(pk=dev_id).exists()
+    with tenant_context(tenant_a.id):
+        emp_obj = Employee.objects.get(pk=emp_id)
+        assert emp_obj.user is None

@@ -66,7 +66,8 @@ class TenantSerializer(serializers.ModelSerializer):
             "monthly_amount": str(sub.monthly_amount),
             "annual_amount": str(sub.annual_amount),
             "end_date": sub.end_date,
-            "enabled_modules": sub.subscription_plan.enabled_modules,
+            "trial_end_date": sub.trial_end_date,
+            "enabled_modules": sub.resolved_enabled_modules,
         }
 
 
@@ -142,6 +143,8 @@ class CompanyUserCreateSerializer(serializers.Serializer):
 class CompanyUserUpdateSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=100, required=False)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False)
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=User.Status.choices, required=False)
     role_id = serializers.IntegerField(required=False)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True, min_length=8)

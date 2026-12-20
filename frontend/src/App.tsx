@@ -5,6 +5,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 
+import { HomePage } from "./pages/public/HomePage";
 import { LoginPage } from "./pages/public/LoginPage";
 import { ForgotPasswordPage } from "./pages/public/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/public/ResetPasswordPage";
@@ -57,6 +58,7 @@ import { ShiftRosterPage } from "./pages/company/ShiftRosterPage";
 import { TimesheetsPage } from "./pages/company/TimesheetsPage";
 import { TrainingLmsPage } from "./pages/company/TrainingLmsPage";
 import { HRLettersPage } from "./pages/company/HRLettersPage";
+import { WorkflowsPage } from "./pages/company/WorkflowsPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -64,6 +66,8 @@ export const App: React.FC = () => (
       <BrowserRouter>
       <Routes>
         {/* Public */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/register" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -128,6 +132,7 @@ export const App: React.FC = () => (
           <Route path="training" element={<ProtectedRoute requiredModule="LEARNING"><TrainingLmsPage /></ProtectedRoute>} />
           <Route path="announcements" element={<ProtectedRoute requiredModule="CORE_HR"><AnnouncementsPoliciesPage /></ProtectedRoute>} />
           <Route path="hr-letters" element={<ProtectedRoute requiredModule="CORE_HR"><HRLettersPage /></ProtectedRoute>} />
+          <Route path="workflows" element={<ProtectedRoute requiredModule="CORE_HR"><WorkflowsPage /></ProtectedRoute>} />
           <Route path="reports" element={<ProtectedRoute requiredModule="REPORTS"><HRReportsPage /></ProtectedRoute>} />
           <Route path="support" element={<CompanySupportPage />} />
           <Route path="my-payslips" element={<ProtectedRoute requiredModule="PAYROLL"><MyPayslipsPage /></ProtectedRoute>} />
@@ -139,7 +144,7 @@ export const App: React.FC = () => (
           <Route path="settings" element={<AccountSettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
     </AuthProvider>

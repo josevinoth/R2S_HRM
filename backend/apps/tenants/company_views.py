@@ -21,6 +21,8 @@ from apps.tenants.serializers import (
     CompanyUserUpdateSerializer,
     TenantSerializer,
 )
+from apps.tenants.services import remove_user_from_tenant, update_tenant_user_membership
+from django.core.exceptions import ValidationError as DjangoValidationError
 from common.permissions import HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
@@ -57,7 +59,8 @@ class CompanyDashboardView(APIView):
                             "status": sub.subscription_status,
                             "billing_cycle": sub.billing_cycle,
                             "end_date": sub.end_date,
-                            "enabled_modules": sub.subscription_plan.enabled_modules,
+                            "trial_end_date": sub.trial_end_date,
+                            "enabled_modules": sub.resolved_enabled_modules,
                         }
                         if sub
                         else None
@@ -301,47 +304,48 @@ class CompanyUserDetailView(APIView):
 
         serializer = CompanyUserUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        d = serializer.validated_data
-        user = membership.user
-
-        if user.id == request.user.id and d.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
+        try:
+            user = update_tenant_user_membership(
+                tenant=request.tenant,
+                membership=membership,
+                data=serializer.validated_data,
+                performed_by=request.user,
+                request=request,
+                module="Users",
+                action="COMPANY_USER_UPDATED",
+            )
+        except DjangoValidationError as exc:
             return Response(
-                {"success": False, "error": {"message": "You cannot disable your own active admin account."}},
+                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        for field in ("first_name", "last_name", "phone", "status"):
-            if field in d:
-                setattr(user, field, d[field])
-        if d.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
-            membership.is_active = False
-            membership.save(update_fields=["is_active", "updated_at"])
-            UserSession.objects.filter(tenant=request.tenant, user=user).update(is_revoked=True)
-        elif d.get("status") == User.Status.ACTIVE:
-            membership.is_active = True
-            user.is_active = True
-            membership.save(update_fields=["is_active", "updated_at"])
-        user.save()
-
-        if "role_id" in d:
-            role = Role.objects.filter(
-                Q(tenant=request.tenant) | Q(tenant__isnull=True),
-                pk=d["role_id"],
-                is_active=True,
-            ).first()
-            if not role:
-                return Response({"success": False, "error": {"message": "Invalid role."}}, status=400)
-            UserRole.objects.filter(tenant=request.tenant, user=user).delete()
-            UserRole.objects.create(tenant=request.tenant, user=user, role=role, assigned_by=request.user)
-
-        AuditService.log(
-            action="COMPANY_USER_UPDATED",
-            module="Users",
-            user=request.user,
-            tenant=request.tenant,
-            request=request,
-            record_reference=user.email,
-            success=True,
-            details={"status": user.status},
-        )
         return Response({"success": True, "message": "User updated successfully.", "status": user.status})
+
+    def delete(self, request, pk):
+        membership = TenantMembership.objects.select_related("user").filter(
+            tenant=request.tenant, user_id=pk
+        ).first()
+        if not membership:
+            return Response({"success": False, "error": {"message": "User not found in company."}}, status=404)
+
+        try:
+            res = remove_user_from_tenant(
+                tenant=request.tenant,
+                membership=membership,
+                performed_by=request.user,
+                request=request,
+                module="Users",
+                action="COMPANY_USER_REMOVED",
+            )
+        except DjangoValidationError as exc:
+            return Response(
+                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {
+                "success": True,
+                "message": f"Removed {res['email']} from {request.tenant.company_name}.",
+                **res,
+            }
+        )

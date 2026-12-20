@@ -59,6 +59,34 @@ class NotificationService:
         )
 
     @staticmethod
+    def send_trial_registration_welcome(
+        *,
+        user,
+        company_name: str,
+        tenant_code: str,
+        trial_end_date,
+        enabled_modules: list,
+        tenant_id: int = None,
+    ):
+        login_url = f"{settings.FRONTEND_URL}/login"
+        modules_str = ", ".join(enabled_modules) if enabled_modules else "CORE_HR"
+        NotificationService.dispatch_email(
+            recipient_email=user.email,
+            subject=f"Welcome to R2S HRMS Cloud - 14-Day Free Trial Ready ({company_name})",
+            body=(
+                f"Hello {user.full_name},\n\n"
+                f"Your company '{company_name}' ({tenant_code}) has been registered on R2S HRMS Cloud for a 14-day free trial.\n\n"
+                f"Trial Valid Until: {trial_end_date}\n"
+                f"Enabled Demo Modules: {modules_str}\n\n"
+                f"Sign in directly using your registered email ({user.email}) and password:\n"
+                f"{login_url}\n\n"
+                f"After your 14-day trial expires, workspace access will pause until a subscription plan is activated.\n"
+            ),
+            template_name="trial_welcome",
+            tenant_id=tenant_id,
+        )
+
+    @staticmethod
     def send_password_reset(*, user, token: str, tenant_id: int = None):
         reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
         NotificationService.dispatch_email(

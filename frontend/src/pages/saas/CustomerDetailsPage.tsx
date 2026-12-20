@@ -195,24 +195,27 @@ export const CustomerDetailsPage: React.FC = () => {
           <div>
             {userMsg && <div className="alert alert-success py-2 small">{userMsg}</div>}
             {userErr && <div className="alert alert-danger py-2 small">{userErr}</div>}
-            <form onSubmit={handleAddCompanyAdmin} className="row g-2 mb-4 pb-3 border-bottom">
+            <form onSubmit={handleAddCompanyAdmin} autoComplete="off" className="row g-2 mb-4 pb-3 border-bottom">
               <div className="col-md-2">
-                <input className="form-control form-control-sm" placeholder="First Name *" required value={newUser.first_name} onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })} />
+                <input className="form-control form-control-sm" autoComplete="off" placeholder="First Name *" required value={newUser.first_name} onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })} />
               </div>
               <div className="col-md-2">
-                <input className="form-control form-control-sm" placeholder="Last Name" value={newUser.last_name} onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })} />
+                <input className="form-control form-control-sm" autoComplete="off" placeholder="Last Name" value={newUser.last_name} onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })} />
               </div>
               <div className="col-md-3">
-                <input type="email" className="form-control form-control-sm" placeholder="Company Admin Email *" required value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
+                <input type="email" name="new_company_admin_email" autoComplete="off" className="form-control form-control-sm" placeholder="Company Admin Email *" required value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
               </div>
               <div className="col-md-3">
-                <input type="password" className="form-control form-control-sm" placeholder="Initial Password *" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+                <input type="password" name="new_company_admin_pwd" autoComplete="new-password" className="form-control form-control-sm" placeholder="Initial Password *" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
               </div>
               <div className="col-md-2">
                 <button type="submit" className="btn btn-sm btn-primary w-100">+ Add Admin</button>
               </div>
             </form>
 
+            <p className="text-muted small mb-2">
+              Company user edits and removals are managed exclusively by the respective Company Admin.
+            </p>
             <table className="table table-sm mb-0">
               <thead className="table-light">
                 <tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th></tr>
