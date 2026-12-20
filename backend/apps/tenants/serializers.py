@@ -146,14 +146,4 @@ class CompanyUserUpdateSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=User.Status.choices, required=False)
     role_id = serializers.IntegerField(required=False)
-    role_code = serializers.CharField(max_length=60, required=False)
-    password = serializers.CharField(write_only=True, required=False, allow_blank=True, min_length=8)
-
-
-class SaasUserUpdateSerializer(serializers.Serializer):
-    first_name = serializers.CharField(max_length=100, required=False)
-    last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    email = serializers.EmailField(required=False)
-    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
-    status = serializers.ChoiceField(choices=User.Status.choices, required=False)
     password = serializers.CharField(write_only=True, required=False, allow_blank=True, min_length=8)

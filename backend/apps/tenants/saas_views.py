@@ -18,17 +18,11 @@ from apps.subscriptions.models import Invoice, Subscription, SubscriptionPlan
 from apps.subscriptions.services import SubscriptionService
 from apps.tenants.models import PlatformConfiguration, Tenant
 from apps.tenants.serializers import (
-    CompanyUserUpdateSerializer,
     CustomerRegistrationSerializer,
     PlatformConfigurationSerializer,
-    SaasUserUpdateSerializer,
     TenantSerializer,
 )
-from apps.tenants.services import (
-    TenantRegistrationService,
-    remove_user_from_tenant,
-    update_tenant_user_membership,
-)
+from apps.tenants.services import TenantRegistrationService
 from common.permissions import IsSuperAdmin
 from common.tenant_context import platform_unscoped_context
 
@@ -284,7 +278,6 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
             email = (request.data.get("email") or "").strip().lower()
             first_name = (request.data.get("first_name") or "").strip()
             last_name = (request.data.get("last_name") or "").strip()
-            phone = (request.data.get("phone") or "").strip()
             password = request.data.get("password") or ""
             role_code = request.data.get("role_code") or "COMPANY_ADMIN"
 
@@ -308,7 +301,6 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
                         password=password if password else None,
                         first_name=first_name,
                         last_name=last_name,
-                        phone=phone,
                         is_super_admin=False,
                         is_active=True,
                         email_verified=bool(password),
@@ -342,38 +334,22 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
             )
             return Response({"success": True, "email": user.email, "status": user.status}, status=201)
 
-        from apps.permissions.models import Role
-
         memberships = TenantMembership.objects.select_related("user").filter(tenant=tenant)
-        data = []
-        for m in memberships:
-            user_role_rows = list(
-                m.user.user_roles.filter(tenant=tenant).values("role__id", "role__name", "role__code")
-            )
-            data.append(
-                {
-                    "id": m.user.id,
-                    "email": m.user.email,
-                    "first_name": m.user.first_name,
-                    "last_name": m.user.last_name,
-                    "full_name": m.user.full_name,
-                    "phone": m.user.phone,
-                    "is_super_admin": m.user.is_super_admin,
-                    "status": m.user.status,
-                    "is_active": m.is_active,
-                    "last_login": m.user.last_login,
-                    "roles": [r["role__name"] for r in user_role_rows],
-                    "role_codes": [r["role__code"] for r in user_role_rows],
-                    "role_id": user_role_rows[0]["role__id"] if user_role_rows else None,
-                }
-            )
-        available_roles = list(
-            Role.objects.filter(tenant__isnull=True, is_active=True)
-            .exclude(code="SAAS_SUPER_ADMIN")
-            .order_by("id")
-            .values("id", "code", "name")
-        )
-        return Response({"success": True, "results": data, "available_roles": available_roles})
+        data = [
+            {
+                "id": m.user.id,
+                "email": m.user.email,
+                "full_name": m.user.full_name,
+                "status": m.user.status,
+                "is_active": m.is_active,
+                "last_login": m.user.last_login,
+                "roles": list(
+                    m.user.user_roles.filter(tenant=tenant).values_list("role__name", flat=True)
+                ),
+            }
+            for m in memberships
+        ]
+        return Response({"success": True, "results": data})
 
     @action(detail=True, methods=["get"])
     def activity(self, request, pk=None):
@@ -395,67 +371,6 @@ class SaasTenantViewSet(viewsets.ModelViewSet):
         return Response({"success": True, "results": data})
 
 
-class SaasTenantUserDetailView(APIView):
-    permission_classes = [IsSuperAdmin]
-
-    def patch(self, request, pk, user_id):
-        tenant = Tenant.objects.filter(pk=pk).first()
-        if not tenant:
-            return Response({"success": False, "error": {"message": "Company not found."}}, status=404)
-        membership = TenantMembership.objects.select_related("user").filter(tenant=tenant, user_id=user_id).first()
-        if not membership:
-            return Response({"success": False, "error": {"message": "User membership not found."}}, status=404)
-
-        serializer = CompanyUserUpdateSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            user = update_tenant_user_membership(
-                tenant=tenant,
-                membership=membership,
-                data=serializer.validated_data,
-                performed_by=request.user,
-                request=request,
-                module="Tenants",
-                action="TENANT_USER_UPDATED",
-            )
-        except DjangoValidationError as exc:
-            return Response(
-                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response({"success": True, "message": "User updated successfully.", "status": user.status})
-
-    def delete(self, request, pk, user_id):
-        tenant = Tenant.objects.filter(pk=pk).first()
-        if not tenant:
-            return Response({"success": False, "error": {"message": "Company not found."}}, status=404)
-        membership = TenantMembership.objects.select_related("user").filter(tenant=tenant, user_id=user_id).first()
-        if not membership:
-            return Response({"success": False, "error": {"message": "User membership not found."}}, status=404)
-
-        try:
-            res = remove_user_from_tenant(
-                tenant=tenant,
-                membership=membership,
-                performed_by=request.user,
-                request=request,
-                module="Tenants",
-                action="TENANT_USER_REMOVED",
-            )
-        except DjangoValidationError as exc:
-            return Response(
-                {"success": False, "error": {"message": exc.messages[0] if exc.messages else str(exc)}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response(
-            {
-                "success": True,
-                "message": f"Removed {res['email']} from {tenant.company_name}.",
-                **res,
-            }
-        )
-
-
 class SaasUserListView(APIView):
     permission_classes = [IsSuperAdmin]
 
@@ -468,10 +383,7 @@ class SaasUserListView(APIView):
             {
                 "id": u.id,
                 "email": u.email,
-                "first_name": u.first_name,
-                "last_name": u.last_name,
                 "full_name": u.full_name,
-                "phone": u.phone,
                 "is_super_admin": u.is_super_admin,
                 "status": u.status,
                 "last_login": u.last_login,
@@ -484,100 +396,6 @@ class SaasUserListView(APIView):
             for u in qs[:100]
         ]
         return Response({"success": True, "results": results})
-
-
-class SaasUserDetailView(APIView):
-    permission_classes = [IsSuperAdmin]
-
-    def patch(self, request, pk):
-        target = User.objects.filter(pk=pk).first()
-        if not target:
-            return Response({"success": False, "error": {"message": "User not found."}}, status=404)
-
-        serializer = SaasUserUpdateSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        d = serializer.validated_data
-
-        if target.id == request.user.id and d.get("status") in (User.Status.SUSPENDED, User.Status.INACTIVE):
-            return Response(
-                {"success": False, "error": {"message": "You cannot suspend your own Super Admin account."}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        new_email = (d.get("email") or "").strip().lower()
-        if new_email and new_email != target.email.lower():
-            if User.objects.filter(email__iexact=new_email).exclude(pk=target.pk).exists():
-                return Response(
-                    {"success": False, "error": {"message": "A user with this email already exists."}},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            target.email = new_email
-
-        for field in ("first_name", "last_name", "phone"):
-            if field in d:
-                setattr(target, field, d[field])
-
-        if "status" in d:
-            target.status = d["status"]
-            if d["status"] in (User.Status.SUSPENDED, User.Status.INACTIVE):
-                UserSession.objects.filter(user=target).update(is_revoked=True)
-            elif d["status"] == User.Status.ACTIVE:
-                target.is_active = True
-
-        if d.get("password"):
-            target.set_password(d["password"])
-            target.email_verified = True
-            if target.status == User.Status.PENDING and "status" not in d:
-                target.status = User.Status.ACTIVE
-
-        target.save()
-        AuditService.log(
-            action="PLATFORM_USER_UPDATED",
-            module="Users",
-            user=request.user,
-            request=request,
-            record_reference=target.email,
-            success=True,
-        )
-        return Response({"success": True, "message": "User updated successfully.", "status": target.status})
-
-    @transaction.atomic
-    def delete(self, request, pk):
-        from apps.employees.models import Employee
-        from common.tenant_context import tenant_context
-
-        target = User.objects.filter(pk=pk).first()
-        if not target:
-            return Response({"success": False, "error": {"message": "User not found."}}, status=404)
-        if target.id == request.user.id:
-            return Response(
-                {"success": False, "error": {"message": "You cannot remove your own logged-in account."}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if target.is_super_admin and User.objects.filter(is_super_admin=True).count() <= 1:
-            return Response(
-                {"success": False, "error": {"message": "Cannot remove the last platform Super Admin."}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        email = target.email
-        tenant_ids = list(target.tenant_memberships.values_list("tenant_id", flat=True))
-        UserSession.objects.filter(user=target).update(is_revoked=True)
-        for tid in tenant_ids:
-            with tenant_context(tid):
-                Employee.objects.filter(tenant_id=tid, user=target).update(user=None)
-        with platform_unscoped_context():
-            target.delete()
-
-        AuditService.log(
-            action="PLATFORM_USER_REMOVED",
-            module="Users",
-            user=request.user,
-            request=request,
-            record_reference=email,
-            success=True,
-        )
-        return Response({"success": True, "message": f"User {email} removed successfully."})
 
 
 class SaasPlatformSettingsView(APIView):
