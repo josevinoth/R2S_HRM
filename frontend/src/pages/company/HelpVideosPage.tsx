@@ -34,13 +34,18 @@ export const HelpVideosPage: React.FC = () => {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetch(`/demo-videos/manifest.json?t=${Date.now()}`, { cache: "no-store" })
+    const basePrefix = import.meta.env.BASE_URL.replace(/\/+$/, "");
+    fetch(`${basePrefix}/demo-videos/manifest.json?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data?.videos) return;
         const byCode: Record<string, DemoVideoEntry> = {};
         for (const v of data.videos) {
-          byCode[v.module_code] = v;
+          const normalizedUrl =
+            v.video_url && v.video_url.startsWith("/") && basePrefix && !v.video_url.startsWith(`${basePrefix}/`)
+              ? `${basePrefix}${v.video_url}`
+              : v.video_url;
+          byCode[v.module_code] = { ...v, video_url: normalizedUrl };
         }
         const merged = DEFAULT_CATALOG.map((item) => byCode[item.module_code] || item);
         setVideos(merged);
