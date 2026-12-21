@@ -66,7 +66,7 @@ import { HelpVideosPage } from "./pages/company/HelpVideosPage";
 export const App: React.FC = () => (
   <ThemeProvider>
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, "") || "/"}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<HomePage />} />
