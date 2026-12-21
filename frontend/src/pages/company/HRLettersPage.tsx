@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Printer, XCircle } from "lucide-react";
 import api from "../../services/api";
 import { StatusBadge } from "../../components/StatusBadge";
+import { useAuth } from "../../contexts/AuthContext";
 
 function extractBodyParagraphs(rawContent: string): string[] {
   if (!rawContent) return [];
@@ -23,6 +24,9 @@ function extractBodyParagraphs(rawContent: string): string[] {
 }
 
 export const HRLettersPage: React.FC = () => {
+  const { hasPermission } = useAuth();
+  const canViewDirectory = hasPermission("view_employee");
+  const canManageLetters = hasPermission("edit_employee");
   const [requests, setRequests] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [company, setCompany] = useState<any>(null);
@@ -41,17 +45,31 @@ export const HRLettersPage: React.FC = () => {
   });
 
   const loadData = async () => {
-    try {
-      const [reqRes, empRes, profRes] = await Promise.all([
-        api.get("/company/enablement/letters/"),
-        api.get("/company/hr/employees/"),
-        api.get("/company/profile/"),
-      ]);
-      setRequests(reqRes.data.results || []);
-      setEmployees(empRes.data.results || []);
-      setCompany(profRes.data.data || null);
-    } catch {
+    setErr("");
+    const calls: Promise<any>[] = [
+      api.get("/company/enablement/letters/"),
+      api.get("/company/profile/"),
+    ];
+    if (canViewDirectory) {
+      calls.push(api.get("/company/hr/employees/"));
+    }
+    const results = await Promise.allSettled(calls);
+    const [reqOutcome, profOutcome, empOutcome] = results;
+
+    if (reqOutcome.status === "fulfilled") {
+      setRequests(reqOutcome.value.data.results || []);
+    } else {
       setErr("Failed to load HR letter requests.");
+    }
+
+    if (profOutcome.status === "fulfilled") {
+      setCompany(profOutcome.value.data.data || null);
+    }
+
+    if (empOutcome && empOutcome.status === "fulfilled") {
+      setEmployees(empOutcome.value.data.results || []);
+    } else {
+      setEmployees([]);
     }
   };
 
@@ -122,15 +140,17 @@ export const HRLettersPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="r2s-card p-3">
             <h6 className="fw-bold mb-3">New Letter Request</h6>
             <div className="row g-2">
-              <div className="col-12">
-                <label className="form-label small mb-1">Employee</label>
-                <select className="form-select form-select-sm" value={form.employee} onChange={(e) => setForm({ ...form, employee: e.target.value })}>
-                  <option value="">My Employee Profile / Select Employee</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>{emp.employee_code} - {emp.full_name}</option>
-                  ))}
-                </select>
-              </div>
+              {employees.length > 0 && (
+                <div className="col-12">
+                  <label className="form-label small mb-1">Employee</label>
+                  <select className="form-select form-select-sm" value={form.employee} onChange={(e) => setForm({ ...form, employee: e.target.value })}>
+                    <option value="">My Employee Profile / Select Employee</option>
+                    {employees.map((emp) => (
+                      <option key={emp.id} value={emp.id}>{emp.employee_code} - {emp.full_name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="col-12">
                 <label className="form-label small mb-1">Letter Type</label>
                 <select className="form-select form-select-sm" value={form.letter_type} onChange={(e) => setForm({ ...form, letter_type: e.target.value })}>
@@ -179,7 +199,7 @@ export const HRLettersPage: React.FC = () => {
                     <td className="small">{r.letter_type}</td>
                     <td><StatusBadge status={r.status} /></td>
                     <td className="text-end">
-                      {r.status === "Pending" && (
+                      {r.status === "Pending" && canManageLetters && (
                         <div className="btn-group btn-group-sm">
                           <button className="btn btn-outline-success" onClick={() => handleAction(r.id, "issue")} title="Issue Letter">
                             <CheckCircle2 size={14} className="me-1" /> Issue
@@ -188,6 +208,9 @@ export const HRLettersPage: React.FC = () => {
                             <XCircle size={14} />
                           </button>
                         </div>
+                      )}
+                      {r.status === "Pending" && !canManageLetters && (
+                        <span className="small text-muted">Awaiting HR</span>
                       )}
                       {r.status === "Issued" && (
                         <button className="btn btn-sm btn-outline-primary" onClick={() => openPreview(r)}>

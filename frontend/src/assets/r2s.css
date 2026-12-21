@@ -42,7 +42,9 @@ body {
   white-space: nowrap;
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), background 0.22s ease, transform 0.2s ease;
   box-shadow: 2px 0 12px rgba(15, 23, 42, 0.15);
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100vh;
   z-index: 1020;
 }
 
@@ -56,6 +58,7 @@ body {
 
 .r2s-sidebar-brand {
   height: 64px;
+  flex-shrink: 0;
   padding: 0 0.95rem;
   border-bottom: 2px solid rgba(61, 210, 204, 0.55);
   display: flex;

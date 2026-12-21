@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    background:
+      radial-gradient(circle at 82% 20%, rgba(61, 210, 204, 0.24) 0%, transparent 45%),
+      radial-gradient(circle at 18% 82%, rgba(37, 99, 235, 0.26) 0%, transparent 48%),
+      linear-gradient(135deg, #0b1c2c 0%, #122d42 52%, #163750 100%);
+    color: #f8fafc;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    text-align: center;
+    max-width: 1180px;
+    padding: 64px 72px;
+    border-radius: 28px;
+    background: rgba(15, 23, 42, 0.42);
+    border: 1.5px solid rgba(61, 210, 204, 0.38);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+    animation: fadeUp 1.1s ease-out forwards;
+  }
+  @keyframes fadeUp {
+    0% { opacity: 0; transform: translateY(26px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .logo-box {
+    width: 136px; height: 84px;
+    margin: 0 auto 28px;
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 12px 18px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  }
+  .logo-box img { width: 100%; height: 100%; object-fit: contain; }
+  h1 {
+    font-size: 74px; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #ffffff 15%, #3dd2cc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-size: 34px; font-weight: 600; color: #e2e8f0; margin-bottom: 18px;
+  }
+  p.tagline {
+    font-size: 24px; color: #3dd2cc; font-weight: 500; margin-bottom: 34px;
+  }
+  .pills {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 38px;
+  }
+  .pill {
+    padding: 10px 22px; border-radius: 999px; font-size: 16px; font-weight: 600;
+    background: rgba(61, 210, 204, 0.14);
+    border: 1px solid rgba(61, 210, 204, 0.45);
+    color: #e2e8f0;
+  }
+  .vendor {
+    display: inline-block;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 20px; color: #cbd5e1; letter-spacing: 0.04em;
+  }
+  .vendor strong { color: #3dd2cc; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-box"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODQgNjgiIGZpbGw9Im5vbmUiPgogIDwhLS0gUiBpbiBicmFuZCB0ZWFsIHJnYig2MSwgMjEwLCAyMDQpID0gIzNERDJDQyAtLT4KICA8ZyBzdHJva2U9IiMzREQyQ0MiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTEyIDEzIEgzNSBDNDcgMTMgNTIgMTguNSA1MiAyNS41IEM1MiAzMi41IDQ3IDM4IDM1IDM4IEgxMiBWNTUiLz4KICAgIDxwYXRoIGQ9Ik0zMyAzOCBMNTEgNTUiLz4KICA8L2c+CiAgPCEtLSBTb2Z0IHJvdW5kZWQgY2FwcyBvbiBSIGVuZHBvaW50cyBtYXRjaGluZyB0aGUgcmVmZXJlbmNlIC0tPgogIDxyZWN0IHg9IjguNSIgeT0iOC41IiB3aWR0aD0iNyIgaGVpZ2h0PSI5IiByeD0iMi41IiBmaWxsPSIjM0REMkNDIi8+CiAgPHJlY3QgeD0iNy41IiB5PSI1MSIgd2lkdGg9IjkiIGhlaWdodD0iNiIgcng9IjIuNSIgZmlsbD0iIzNERDJDQyIvPgogIDxjaXJjbGUgY3g9IjUxIiBjeT0iNTQuNSIgcj0iNC41IiBmaWxsPSIjM0REMkNDIi8+CgogIDwhLS0gMlMgaW4gYnJhbmQgbmF2eSByZ2IoMTgsIDQ1LCA2NikgPSAjMTIyRDQyIC0tPgogIDxnIHN0cm9rZT0iIzEyMkQ0MiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPCEtLSAyIC0tPgogICAgPHBhdGggZD0iTTc0IDI0LjUgQzc0IDE2IDgxIDEyLjUgOTEuNSAxMi41IEMxMDIgMTIuNSAxMDggMTcuNSAxMDggMjQuNSBDMTA4IDMzIDkzIDM4IDc1IDU0IEgxMDkiLz4KCiAgICA8IS0tIFM6IDMtcGllY2Ugc3RlbmNpbCAodG9wLXJpZ2h0IGhvb2ssIG1haW4gZGlhZ29uYWwgUywgYm90dG9tLWxlZnQgaG9vaykgLS0+CiAgICA8cGF0aCBkPSJNMTUzIDEyLjUgQzE2MiAxMy41IDE2NyAxNy41IDE2OCAyMy41Ii8+CiAgICA8cGF0aCBkPSJNMTQxIDEyLjUgQzEzMSAxMy41IDEyNiAxOC41IDEyNiAyNC41IEMxMjYgMzEuNSAxMzMgMzQgMTQ4IDM2IEMxNjMgMzggMTY5IDQxIDE2OSA0NyBDMTY5IDUyIDE2NCA1NC41IDE1NCA1NSIvPgogICAgPHBhdGggZD0iTTE0MiA1NSBDMTMyIDU0LjUgMTI2IDUwLjUgMTI1IDQ1Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="R2S" /></div>
+    <h1>R2S HR</h1>
+    <h2>Human Resource Management Platform</h2>
+    <p class="tagline">A Smarter Way to Manage Your Workforce.</p>
+    <div class="pills">
+      <span class="pill">Core HR & Org Chart</span><span class="pill">Attendance & Shift Roster</span><span class="pill">Indian Payroll & Statutory</span><span class="pill">ESS & Multi-Level Workflows</span>
+    </div>
+    <div class="vendor">A Product by <strong>R2 Tech Solutions</strong></div>
+  </div>
+</body>
+</html>

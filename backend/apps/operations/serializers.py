@@ -1,7 +1,9 @@
+from django.conf import settings
 from rest_framework import serializers
 from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
+    CandidateOffer,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -33,20 +35,70 @@ class JobPostingSerializer(serializers.ModelSerializer):
         return obj.candidates.count()
 
 
+class CandidateOfferSerializer(serializers.ModelSerializer):
+    designation_title = serializers.CharField(source="offered_designation.title", read_only=True, default=None)
+    department_name = serializers.CharField(source="department.name", read_only=True, default=None)
+    released_by_email = serializers.CharField(source="released_by.email", read_only=True, default=None)
+    monthly_gross_fixed = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    acceptance_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CandidateOffer
+        fields = [
+            "id", "candidate", "offer_number", "offer_token", "acceptance_url",
+            "role_template", "offered_designation", "designation_title",
+            "department", "department_name", "offered_role_title",
+            "work_location", "employment_type", "proposed_joining_date",
+            "offer_valid_until", "probation_months", "notice_period_days",
+            "ctc_annual", "basic_monthly", "hra_monthly", "conveyance_monthly",
+            "special_allowance_monthly", "other_allowances_monthly",
+            "monthly_gross_fixed", "variable_pay_annual", "joining_bonus",
+            "tax_regime", "work_state", "pf_applicable", "esi_applicable",
+            "pt_applicable", "lwf_applicable", "compensation_notes",
+            "terms_and_conditions", "status", "released_by_email",
+            "released_at", "responded_at", "accepted_signature_name",
+            "candidate_remarks", "hr_processed", "created_at",
+        ]
+        read_only_fields = [
+            "id", "candidate", "offer_number", "offer_token", "status",
+            "released_at", "responded_at", "accepted_signature_name",
+            "candidate_remarks", "hr_processed", "created_at",
+        ]
+
+    def get_acceptance_url(self, obj):
+        return f"{settings.FRONTEND_URL}/offer-acceptance?token={obj.offer_token}"
+
+
 class CandidateApplicationSerializer(serializers.ModelSerializer):
+    job_code = serializers.CharField(source="job_posting.code", read_only=True)
     job_title = serializers.CharField(source="job_posting.title", read_only=True)
+    job_department = serializers.IntegerField(source="job_posting.department_id", read_only=True, default=None)
+    job_designation = serializers.IntegerField(source="job_posting.designation_id", read_only=True, default=None)
+    job_location = serializers.CharField(source="job_posting.location", read_only=True, default="")
+    job_employment_type = serializers.CharField(source="job_posting.employment_type", read_only=True, default="Full-Time")
     converted_employee_code = serializers.CharField(source="converted_employee.employee_code", read_only=True, default=None)
+    latest_offer = serializers.SerializerMethodField()
 
     class Meta:
         model = CandidateApplication
         fields = [
-            "id", "job_posting", "job_title", "full_name", "email", "phone", "gender",
+            "id", "job_posting", "job_code", "job_title", "job_department",
+            "job_designation", "job_location", "job_employment_type",
+            "full_name", "email", "phone", "gender",
             "experience_years", "current_ctc", "expected_ctc", "stage",
             "interview_date", "interview_panel", "interview_mode", "interview_feedback",
             "resume", "converted_employee", "converted_employee_code",
-            "rating", "notes", "created_at",
+            "latest_offer", "rating", "notes", "created_at",
         ]
         read_only_fields = ["id", "converted_employee", "converted_employee_code", "created_at"]
+
+    def get_latest_offer(self, obj):
+        offer = obj.offers.exclude(status=CandidateOffer.Status.SUPERSEDED).order_by("-created_at").first()
+        if not offer:
+            offer = obj.offers.order_by("-created_at").first()
+        if not offer:
+            return None
+        return CandidateOfferSerializer(offer).data
 
 
 class AppraisalCycleSerializer(serializers.ModelSerializer):

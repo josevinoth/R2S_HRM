@@ -5,8 +5,28 @@ from apps.payroll.models import (
     LoanRepayment,
     PayrollRun,
     Payslip,
+    RoleCompensationTemplate,
     TaxDeclaration,
 )
+
+
+class RoleCompensationTemplateSerializer(serializers.ModelSerializer):
+    designation_title = serializers.CharField(source="designation.title", read_only=True)
+    designation_code = serializers.CharField(source="designation.code", read_only=True)
+    department_name = serializers.CharField(source="designation.department.name", read_only=True, default=None)
+    monthly_gross_fixed = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+
+    class Meta:
+        model = RoleCompensationTemplate
+        fields = [
+            "id", "designation", "designation_title", "designation_code", "department_name",
+            "salary_structure", "ctc_annual", "basic_monthly", "hra_monthly",
+            "conveyance_monthly", "special_allowance_monthly", "other_allowances_monthly",
+            "monthly_gross_fixed", "variable_pay_annual", "joining_bonus",
+            "tax_regime", "work_state", "pf_applicable", "esi_applicable",
+            "pt_applicable", "lwf_applicable", "notes", "is_active", "created_at", "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
 
 
 class EmployeeCompensationSerializer(serializers.ModelSerializer):

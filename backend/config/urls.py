@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     # API v1
+    path("api/v1/public/", include("apps.operations.public_urls")),
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/saas/", include("apps.tenants.saas_urls")),
     path("api/v1/saas/", include("apps.subscriptions.saas_urls")),

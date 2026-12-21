@@ -4,12 +4,14 @@ from rest_framework.routers import DefaultRouter
 from apps.operations.views import (
     AppraisalCycleViewSet,
     CandidateApplicationViewSet,
+    CandidateOfferViewSet,
     CompanySupportTicketViewSet,
     EmployeeGoalViewSet,
     ExpenseClaimViewSet,
     HRAnalyticsReportView,
     JobPostingViewSet,
     PerformanceReviewViewSet,
+    RecruitmentRoleCompensationViewSet,
     WorkflowApprovalViewSet,
     WorkflowViewSet,
 )
@@ -17,6 +19,8 @@ from apps.operations.views import (
 router = DefaultRouter()
 router.register("jobs", JobPostingViewSet, basename="ops-jobs")
 router.register("candidates", CandidateApplicationViewSet, basename="ops-candidates")
+router.register("offers", CandidateOfferViewSet, basename="ops-offers")
+router.register("role-compensations", RecruitmentRoleCompensationViewSet, basename="ops-role-compensations")
 router.register("cycles", AppraisalCycleViewSet, basename="ops-cycles")
 router.register("goals", EmployeeGoalViewSet, basename="ops-goals")
 router.register("reviews", PerformanceReviewViewSet, basename="ops-reviews")

@@ -10,6 +10,7 @@ import { LoginPage } from "./pages/public/LoginPage";
 import { ForgotPasswordPage } from "./pages/public/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/public/ResetPasswordPage";
 import { ActivateAccountPage } from "./pages/public/ActivateAccountPage";
+import { OfferAcceptancePage } from "./pages/public/OfferAcceptancePage";
 
 import { SaasDashboardPage } from "./pages/saas/SaasDashboardPage";
 import { CustomerListPage } from "./pages/saas/CustomerListPage";
@@ -60,6 +61,7 @@ import { TimesheetsPage } from "./pages/company/TimesheetsPage";
 import { TrainingLmsPage } from "./pages/company/TrainingLmsPage";
 import { HRLettersPage } from "./pages/company/HRLettersPage";
 import { WorkflowsPage } from "./pages/company/WorkflowsPage";
+import { HelpVideosPage } from "./pages/company/HelpVideosPage";
 
 export const App: React.FC = () => (
   <ThemeProvider>
@@ -73,6 +75,7 @@ export const App: React.FC = () => (
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/activate-account" element={<ActivateAccountPage />} />
+        <Route path="/offer-acceptance" element={<OfferAcceptancePage />} />
 
         {/* SaaS Super Admin Portal */}
         <Route
@@ -145,6 +148,7 @@ export const App: React.FC = () => (
           <Route path="roles" element={<CompanyRolesPage />} />
           <Route path="subscription" element={<CompanySubscriptionPage />} />
           <Route path="settings" element={<AccountSettingsPage />} />
+          <Route path="help" element={<HelpVideosPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

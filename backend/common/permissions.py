@@ -97,6 +97,9 @@ class HasTenantPermission(BasePermission):
         if not perm_code:
             return True
 
+        if isinstance(perm_code, (list, tuple, set)):
+            return any(user_has_permission(request.user, request.tenant, code) for code in perm_code)
+
         return user_has_permission(request.user, request.tenant, perm_code)
 
     def has_object_permission(self, request, view, obj):
