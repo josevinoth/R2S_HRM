@@ -11,6 +11,7 @@ interface DemoVideoEntry {
 }
 
 const DEFAULT_CATALOG: DemoVideoEntry[] = [
+  { module_code: "ONBOARDING_TOUR", title: "Company Registration, Plans & Account Login", subtitle: "Starter/Growth/Enterprise Plans, 14-Day Trial Registration & Workspace Login", status: "pending" },
   { module_code: "CORE_HR", title: "Core HR & Employee Directory", subtitle: "Organisation Setup, Auto-Codes, Org Chart, Employee Master & Onboarding", status: "pending" },
   { module_code: "ATTENDANCE", title: "Attendance, Shifts & Timesheets", subtitle: "Web Punch-In/Out, Shift Roster Grid, Holidays, Regularization & Timesheets", status: "pending" },
   { module_code: "LEAVE", title: "Leave & Comp-Off Management", subtitle: "Leave Types, Balances, Holiday/Weekend Exclusion, Approvals & Comp-Off Credits", status: "pending" },

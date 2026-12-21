@@ -1,13 +1,22 @@
 {
   "videos": [
     {
+      "module_code": "ONBOARDING_TOUR",
+      "title": "Company Registration, Plans & Account Login",
+      "subtitle": "Starter/Growth/Enterprise Plans, 14-Day Trial Registration & Workspace Login",
+      "status": "ready",
+      "video_url": "/demo-videos/company-onboarding-login.mp4",
+      "duration_seconds": 158.7,
+      "updated_at": "2026-12-21T15:32:36.760861+00:00"
+    },
+    {
       "module_code": "CORE_HR",
       "title": "Core HR & Employee Directory",
       "subtitle": "Organisation Setup, Auto-Codes, Org Chart, Employee Master & Onboarding",
       "status": "ready",
       "video_url": "/demo-videos/core-hr.mp4",
-      "duration_seconds": 90.7,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 92.6,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "ATTENDANCE",
@@ -15,8 +24,8 @@
       "subtitle": "Web Punch-In/Out, Shift Roster Grid, Holidays, Regularization & Timesheets",
       "status": "ready",
       "video_url": "/demo-videos/attendance.mp4",
-      "duration_seconds": 46.1,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 47.0,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "LEAVE",
@@ -24,8 +33,8 @@
       "subtitle": "Leave Types, Balances, Holiday/Weekend Exclusion, Approvals & Comp-Off Credits",
       "status": "ready",
       "video_url": "/demo-videos/leave.mp4",
-      "duration_seconds": 43.8,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 44.8,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "PAYROLL",
@@ -33,8 +42,8 @@
       "subtitle": "Effective-Dated PF/ESI/PT/TDS Rules, CTC, Loan EMI & A4 Payslips",
       "status": "ready",
       "video_url": "/demo-videos/payroll.mp4",
-      "duration_seconds": 51.6,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 52.8,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "RECRUITMENT",
@@ -42,8 +51,8 @@
       "subtitle": "Job Openings (JO_10000+ID), Candidate Pipeline, Directory Panels & Conversion",
       "status": "ready",
       "video_url": "/demo-videos/recruitment.mp4",
-      "duration_seconds": 56.1,
-      "updated_at": "2026-12-21T02:52:26.305099+00:00"
+      "duration_seconds": 56.8,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "ESS",
@@ -51,8 +60,8 @@
       "subtitle": "Personal Profile, Attendance, Leaves, Published Payslips & Official HR Letters",
       "status": "ready",
       "video_url": "/demo-videos/ess.mp4",
-      "duration_seconds": 42.9,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 43.9,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "PERFORMANCE",
@@ -60,8 +69,8 @@
       "subtitle": "Appraisal Cycles, Weighted Employee Goals & Self/Manager Evaluations",
       "status": "ready",
       "video_url": "/demo-videos/performance.mp4",
-      "duration_seconds": 38.4,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 39.4,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "EXPENSES",
@@ -69,8 +78,8 @@
       "subtitle": "Travel & Expense Claims, Receipt Uploads & Finance Approvals",
       "status": "ready",
       "video_url": "/demo-videos/expenses.mp4",
-      "duration_seconds": 28.9,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 31.9,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "ASSETS",
@@ -78,8 +87,8 @@
       "subtitle": "IT Asset Inventory, Employee Assignment & Clearance Lifecycle",
       "status": "ready",
       "video_url": "/demo-videos/assets.mp4",
-      "duration_seconds": 25.7,
-      "updated_at": "2026-12-21T03:04:49.922634+00:00"
+      "duration_seconds": 28.8,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "OFFBOARDING",
@@ -87,8 +96,8 @@
       "subtitle": "Exit Workflow, Mandatory Asset Clearance Gate, Gratuity & F&F Settlement",
       "status": "ready",
       "video_url": "/demo-videos/offboarding.mp4",
-      "duration_seconds": 29.8,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 28.4,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "LEARNING",
@@ -96,8 +105,8 @@
       "subtitle": "Mandatory Training Courses, Progress Tracking & Automated Certificates",
       "status": "ready",
       "video_url": "/demo-videos/learning.mp4",
-      "duration_seconds": 26.9,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 28.7,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "REPORTS",
@@ -105,8 +114,8 @@
       "subtitle": "Department Headcount Chart, Monthly Payroll Trend & Hiring Funnel",
       "status": "ready",
       "video_url": "/demo-videos/reports.mp4",
-      "duration_seconds": 34.3,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 35.2,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "ADMIN",
@@ -114,8 +123,8 @@
       "subtitle": "Company Dashboard, User Accounts, Granular Roles & Multi-Level Workflows",
       "status": "ready",
       "video_url": "/demo-videos/admin.mp4",
-      "duration_seconds": 80.1,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 81.9,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     },
     {
       "module_code": "FULL_TOUR",
@@ -123,8 +132,8 @@
       "subtitle": "Full end-to-end 1920x1080 product demonstration across all modules",
       "status": "ready",
       "video_url": "/demo-videos/full-product-tour.mp4",
-      "duration_seconds": 583.7,
-      "updated_at": "2026-12-21T02:03:47.386166+00:00"
+      "duration_seconds": 610.4,
+      "updated_at": "2026-12-21T15:12:34.757596+00:00"
     }
   ]
 }

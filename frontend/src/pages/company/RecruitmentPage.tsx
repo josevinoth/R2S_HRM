@@ -25,8 +25,12 @@ const STAGES = [
   "Interview",
   "Offered",
   "Offer Accepted",
-  "Offer Declined",
+  "Offer Rejected",
+  "Offer On Hold",
+  "Offer Withdrawn",
   "Hired",
+  "Joined",
+  "No Show",
   "Rejected",
 ];
 const GENDERS = ["Male", "Female", "Other", "Prefer not to say"];
@@ -910,15 +914,7 @@ export const RecruitmentPage: React.FC = () => {
                       {c.resume ? <a href={c.resume} target="_blank" rel="noreferrer" className="text-decoration-none">View</a> : "—"}
                     </td>
                     <td>
-                      <StatusBadge
-                        status={
-                          c.stage === "Hired" || c.stage === "Offer Accepted"
-                            ? "Active"
-                            : c.stage === "Rejected" || c.stage === "Offer Declined"
-                              ? "Suspended"
-                              : "Trial"
-                        }
-                      />
+                      <StatusBadge status={c.stage} />
                     </td>
                     <td>
                       <select className="form-select form-select-sm" style={{ width: 145 }} value={c.stage} onChange={(e) => moveStage(c.id, e.target.value)}>

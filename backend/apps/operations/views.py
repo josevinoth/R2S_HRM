@@ -124,6 +124,10 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         if "rating" in request.data:
             cand.rating = request.data["rating"]
         cand.save()
+        if new_stage == CandidateApplication.Stage.OFFER_WITHDRAWN:
+            cand.offers.filter(status=CandidateOffer.Status.RELEASED).update(status=CandidateOffer.Status.WITHDRAWN)
+        elif new_stage == CandidateApplication.Stage.OFFER_REJECTED:
+            cand.offers.filter(status=CandidateOffer.Status.RELEASED).update(status=CandidateOffer.Status.DECLINED)
         AuditService.log(
             action="CANDIDATE_STAGE_UPDATED",
             module="Recruitment",
@@ -489,6 +493,8 @@ class CandidateOfferViewSet(viewsets.ReadOnlyModelViewSet):
             )
         offer.status = CandidateOffer.Status.WITHDRAWN
         offer.save(update_fields=["status", "updated_at"])
+        offer.candidate.stage = CandidateApplication.Stage.OFFER_WITHDRAWN
+        offer.candidate.save(update_fields=["stage", "updated_at"])
         AuditService.log(
             action="OFFER_WITHDRAWN",
             module="Recruitment",
@@ -645,7 +651,7 @@ class PublicOfferRespondView(APIView):
             cand.stage = (
                 CandidateApplication.Stage.OFFER_ACCEPTED
                 if decision == CandidateOffer.Status.ACCEPTED
-                else CandidateApplication.Stage.OFFER_DECLINED
+                else CandidateApplication.Stage.OFFER_REJECTED
             )
             cand.save(update_fields=["stage", "updated_at"])
 

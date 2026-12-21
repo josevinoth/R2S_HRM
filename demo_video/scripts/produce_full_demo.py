@@ -594,7 +594,14 @@ def nav_sidebar(page, href: str):
     else:
         page.goto(f"{FRONTEND_URL}{href}", wait_until="networkidle")
     page.evaluate("window.scrollTo(0, 0)")
-    page.wait_for_timeout(650)
+    page.wait_for_timeout(550)
+
+
+def slow_type(locator, text: str, delay: int = 24):
+    locator.scroll_into_view_if_needed()
+    locator.click()
+    locator.fill("")
+    locator.type(text, delay=delay)
 
 
 def record_scene_video(playwright, scene: dict, target_dur: float, action_fn, shot_path: Path, rec_path: Path, ffmpeg_exe: str, storage_state=None):
@@ -635,25 +642,26 @@ def record_scene_video(playwright, scene: dict, target_dur: float, action_fn, sh
     shutil.copy2(raw_webm, rec_path)
     shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    # Normalize segment to exact 1920x1080 30fps matching target_dur
+    # Normalize segment to exact 1920x1080 30fps without chopping interactive actions
     norm_mp4 = REC_DIR / f"norm_{scene['id']}.mp4"
     raw_dur = get_duration(ffmpeg_exe, rec_path)
-    extra_pad = max(0.0, target_dur - raw_dur)
-    vf = f"scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30"
+    actual_dur = max(target_dur, raw_dur + 0.35)
+    extra_pad = max(0.0, actual_dur - raw_dur)
+    vf = "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30"
     if extra_pad > 0.05:
         vf += f",tpad=stop_mode=clone:stop_duration={extra_pad:.3f}"
     subprocess.run(
         [
             ffmpeg_exe, "-y", "-i", str(rec_path),
             "-vf", vf,
-            "-t", f"{target_dur:.3f}",
+            "-t", f"{actual_dur:.3f}",
             "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
             str(norm_mp4),
         ],
         capture_output=True,
         check=True,
     )
-    return norm_mp4, saved_state
+    return norm_mp4, actual_dur, saved_state
 
 
 def main():
@@ -712,82 +720,154 @@ def main():
                 pg.goto(f"{FRONTEND_URL}/company/dashboard", wait_until="networkidle")
                 set_caption(pg, scenes[2]["caption_title"], scenes[2]["caption_text"], True)
                 nav_sidebar(pg, "/company/organization")
-                dept_inp = pg.locator('input[placeholder*="Engineering"]')
-                dept_inp.click()
-                dept_inp.type("Customer Success", delay=40)
+                slow_type(pg.locator('input[placeholder*="Engineering"]'), "Customer Success")
                 pg.locator("form").nth(0).locator('button[type="submit"]').click()
-                pg.wait_for_timeout(1400)
+                pg.wait_for_timeout(1200)
+                slow_type(pg.locator('input[placeholder="Title"]'), "Principal Architect")
+                slow_type(pg.locator('input[placeholder="Level"]'), "L5")
+                pg.locator("form").nth(1).locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1300)
                 nav_sidebar(pg, "/company/org-chart")
-                pg.wait_for_timeout(2500)
-                nav_sidebar(pg, "/company/profile")
                 pg.wait_for_timeout(1800)
+                nav_sidebar(pg, "/company/profile")
+                pg.wait_for_timeout(1400)
 
             def act_04(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/employees", wait_until="networkidle")
                 set_caption(pg, scenes[3]["caption_title"], scenes[3]["caption_text"], True)
-                pg.wait_for_timeout(1500)
+                add_btn = pg.get_by_role("button", name="Add Employee").first
+                if add_btn.count() > 0:
+                    add_btn.click()
+                    pg.wait_for_timeout(600)
+                    f = pg.locator("form").first
+                    inps = f.locator("input")
+                    slow_type(inps.nth(0), "EMP-1004")
+                    slow_type(inps.nth(1), "Rohan")
+                    slow_type(inps.nth(2), "Verma")
+                    slow_type(inps.nth(3), "rohan.verma@northstardemo.example")
+                    sels = f.locator("select")
+                    if sels.count() >= 2:
+                        sels.nth(0).select_option(index=1)
+                        sels.nth(1).select_option(index=1)
+                    if sels.count() >= 3:
+                        sels.nth(2).select_option(index=1)
+                    phone_inp = f.locator('input[type="tel"]').first
+                    if phone_inp.count() > 0:
+                        slow_type(phone_inp, "9876541230")
+                    pg.get_by_role("button", name="Save Employee").click()
+                    pg.wait_for_timeout(1400)
                 pg.get_by_role("link", name="Divya Menon").first.click()
                 pg.wait_for_url("**/company/employees/*", timeout=10000)
-                pg.wait_for_timeout(1800)
+                pg.locator("button.nav-link").first.wait_for(state="visible", timeout=10000)
+                pg.wait_for_timeout(1200)
                 for tab_label in ("Personal & Emergency", "Statutory & Bank", "Onboarding", "Documents & Lifecycle"):
                     btn = pg.locator("button.nav-link", has_text=tab_label).first
                     if btn.count() > 0:
                         btn.click()
-                        pg.wait_for_timeout(1900)
+                        pg.wait_for_timeout(1300)
 
             def act_05(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/recruitment/jobs", wait_until="networkidle")
                 set_caption(pg, scenes[4]["caption_title"], scenes[4]["caption_text"], True)
-                pg.wait_for_timeout(2000)
+                slow_type(pg.locator('input[placeholder*="Senior Design Engineer"]'), "Cloud DevOps Engineer")
+                jf = pg.locator("form").first
+                jf.locator("select").nth(0).select_option(index=1)
+                jf.locator("select").nth(1).select_option(index=1)
+                jf.locator("textarea").fill("Manage AWS EKS clusters, Terraform IaC, and CI/CD pipelines.")
+                jf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1400)
                 nav_sidebar(pg, "/company/recruitment/tracking")
-                pg.wait_for_timeout(2200)
-                bands_btn = pg.get_by_role("button", name="Role Salary Bands").first
-                if bands_btn.count() > 0:
-                    bands_btn.click()
-                    pg.wait_for_timeout(2200)
-                    bands_btn.click()
-                    pg.wait_for_timeout(600)
+                pg.wait_for_timeout(800)
+                cf = pg.locator("form").first
+                slow_type(cf.locator('input[placeholder*="Ananya Iyer"]'), "Siddharth Nair")
+                slow_type(cf.locator('input[placeholder="candidate@email.com"]'), "siddharth.n@candidate.example")
+                slow_type(cf.locator('input[type="tel"]'), "9845011223")
+                cf.locator('select:has(option[value="Male"])').select_option("Male")
+                slow_type(cf.locator('input[placeholder="e.g., 3.5"]'), "4.0")
+                cf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1400)
                 offer_btn = pg.get_by_role("button", name="Release Offer").first
                 if offer_btn.count() > 0:
                     offer_btn.click()
-                    pg.wait_for_timeout(3200)
+                    pg.wait_for_timeout(1000)
+                    ofrm = pg.locator("form").nth(1)
+                    if ofrm.locator('input[placeholder*="niche architecture"]').count() > 0:
+                        slow_type(ofrm.locator('input[placeholder*="niche architecture"]'), "Revised CTC & joining bonus for cloud expertise")
+                    pg.wait_for_timeout(1400)
 
             def act_06(pg, ctx):
-                pg.goto(f"{FRONTEND_URL}/company/attendance", wait_until="networkidle")
+                pg.goto(f"{FRONTEND_URL}/company/shifts", wait_until="networkidle")
                 set_caption(pg, scenes[5]["caption_title"], scenes[5]["caption_text"], True)
-                pg.wait_for_timeout(2500)
-                nav_sidebar(pg, "/company/shift-roster")
-                pg.wait_for_timeout(2600)
+                slow_type(pg.locator('input[placeholder*="General Shift"]'), "Evening Shift")
+                slow_type(pg.locator('input[placeholder="GEN"]'), "SH-EVE")
+                sh_time = pg.locator('input[type="time"]')
+                sh_time.nth(0).fill("14:00")
+                sh_time.nth(1).fill("23:00")
+                pg.locator("form").first.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1300)
+                nav_sidebar(pg, "/company/attendance")
+                pg.wait_for_timeout(1500)
                 nav_sidebar(pg, "/company/timesheets")
-                pg.wait_for_timeout(2600)
+                pg.wait_for_timeout(800)
+                ts_sel = pg.locator("form").first.locator("select").first
+                if ts_sel.count() > 0 and ts_sel.locator("option").count() > 1:
+                    ts_sel.select_option(index=1)
+                pg.get_by_role("button", name="Open / Load Weekly Sheet").click()
+                pg.wait_for_timeout(1200)
+                ts_task = pg.locator('input[placeholder*="Task / Work Summary"]').first
+                if ts_task.count() > 0:
+                    slow_type(ts_task, "Design system responsive sprint")
+                    pg.wait_for_timeout(800)
 
             def act_07(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/leaves", wait_until="networkidle")
                 set_caption(pg, scenes[6]["caption_title"], scenes[6]["caption_text"], True)
-                pg.wait_for_timeout(2500)
-                pg.evaluate("window.scrollBy({top: 320, behavior: 'smooth'})")
-                pg.wait_for_timeout(2800)
+                name_inp = pg.locator('input[placeholder*="Casual Leave"]')
+                if name_inp.count() > 0:
+                    slow_type(name_inp, "Bereavement Leave")
+                    slow_type(pg.locator('input[placeholder="Code (CL)"]'), "BL")
+                    slow_type(pg.locator('input[placeholder="Annual Quota"]'), "5.00")
+                    name_inp.locator("xpath=ancestor::form").locator('button[type="submit"]').click()
+                    pg.wait_for_timeout(1200)
+                app_btn = pg.get_by_role("button", name="Approve").first
+                if app_btn.count() > 0:
+                    app_btn.click()
+                    pg.wait_for_timeout(1400)
 
             def act_08(pg, ctx):
-                pg.goto(f"{FRONTEND_URL}/company/payroll/statutory", wait_until="networkidle")
+                pg.goto(f"{FRONTEND_URL}/company/payroll/compensation", wait_until="networkidle")
                 set_caption(pg, scenes[7]["caption_title"], scenes[7]["caption_text"], True)
-                pg.wait_for_timeout(2400)
-                nav_sidebar(pg, "/company/payroll/compensation")
-                pg.wait_for_timeout(2400)
+                cf = pg.locator("form").first
+                emp_sel = cf.locator("select").first
+                if emp_sel.locator("option").count() > 2:
+                    emp_sel.select_option(index=2)
+                num_inps = cf.locator('input[type="number"]')
+                if num_inps.count() >= 4:
+                    slow_type(num_inps.nth(0), "1080000.00")
+                    slow_type(num_inps.nth(1), "45000.00")
+                    slow_type(num_inps.nth(2), "18000.00")
+                    slow_type(num_inps.nth(3), "27000.00")
+                pg.get_by_role("button", name="Save Compensation").click()
+                pg.wait_for_timeout(1300)
                 nav_sidebar(pg, "/company/payroll/loans")
-                pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(800)
+                lf = pg.locator("form").first
+                if lf.locator("select").first.locator("option").count() > 1:
+                    lf.locator("select").first.select_option(index=1)
+                slow_type(lf.locator('input[type="number"]').nth(0), "24000")
+                slow_type(lf.locator('input[type="number"]').nth(1), "4")
+                if lf.locator("textarea").count() > 0:
+                    slow_type(lf.locator("textarea").first, "Home relocation salary advance")
+                lf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1200)
                 nav_sidebar(pg, "/company/payroll")
-                pg.wait_for_timeout(2400)
-                ps_btn = pg.get_by_role("button", name="Payslip").first
+                pg.wait_for_timeout(1200)
+                ps_btn = pg.get_by_role("button", name="View").first
                 if ps_btn.count() > 0:
                     ps_btn.click()
-                    pg.wait_for_timeout(2600)
-                    close_ps = pg.locator('button[aria-label="Close payslip"]')
-                    if close_ps.count() > 0:
-                        close_ps.click()
+                    pg.wait_for_timeout(2000)
 
             def act_09(pg, ctx):
-                # Open ESS experience as Divya Menon in separate clean context
                 pg.goto(f"{FRONTEND_URL}/login", wait_until="networkidle")
                 set_caption(pg, scenes[8]["caption_title"], scenes[8]["caption_text"], True)
                 pg.evaluate("localStorage.clear()")
@@ -797,49 +877,102 @@ def main():
                 pg.click('button[type="submit"]')
                 pg.wait_for_url("**/company/dashboard", timeout=15000)
                 nav_sidebar(pg, "/company/my-profile")
-                pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(700)
+                addr = pg.locator("textarea").first
+                if addr.count() > 0:
+                    slow_type(addr, "Apt 402, 12th Main Indiranagar, Bengaluru 560038")
+                    pg.get_by_role("button", name="Update My Details").click()
+                    pg.wait_for_timeout(1100)
                 nav_sidebar(pg, "/company/my-payslips")
-                pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(1500)
                 nav_sidebar(pg, "/company/hr-letters")
-                pg.wait_for_timeout(1600)
+                pg.wait_for_timeout(700)
+                ltf = pg.locator("form").first
+                ltf.locator("select").first.select_option("Address Proof")
+                slow_type(ltf.locator("textarea").first, "Current residence verification for passport renewal")
+                ltf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1200)
                 vp = pg.get_by_role("button", name="View / Print").first
                 if vp.count() > 0:
                     vp.click()
-                    pg.wait_for_timeout(2000)
+                    pg.wait_for_timeout(1800)
 
             def act_10(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/performance", wait_until="networkidle")
                 set_caption(pg, scenes[9]["caption_title"], scenes[9]["caption_text"], True)
-                pg.wait_for_timeout(2600)
-                pg.evaluate("window.scrollBy({top: 260, behavior: 'smooth'})")
-                pg.wait_for_timeout(2400)
+                cf = pg.locator("form").first
+                slow_type(cf.locator("input").nth(0), "FY 2026-27 Mid-Year Review")
+                cf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1100)
+                gf = pg.locator("form").nth(1)
+                if gf.locator("select").nth(1).locator("option").count() > 1:
+                    gf.locator("select").nth(1).select_option(index=1)
+                slow_type(gf.locator('input[placeholder*="Goal Title"]'), "Automate Monthly Statutory Reports")
+                slow_type(gf.locator('input[placeholder*="Weightage"]'), "30.00")
+                gf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1600)
 
             def act_11(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/expenses", wait_until="networkidle")
                 set_caption(pg, scenes[10]["caption_title"], scenes[10]["caption_text"], True)
-                pg.wait_for_timeout(2200)
+                ef = pg.locator("form").first
+                slow_type(ef.locator('input[placeholder*="Expense Title"]'), "Client Design Workshop Meals")
+                ef.locator("select").nth(1).select_option("Meals")
+                slow_type(ef.locator('input[placeholder*="Amount"]'), "3450.00")
+                ef.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1200)
                 nav_sidebar(pg, "/company/assets")
-                pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(700)
+                af = pg.locator("form").first
+                slow_type(af.locator('input[placeholder="AST-01"]'), "IT-MON-204")
+                slow_type(af.locator('input[placeholder="MacBook Pro"]'), "UltraSharp 27 4K Monitor")
+                af.locator("select").first.select_option("Monitor")
+                slow_type(af.locator('input[placeholder*="Apple"]'), "Dell")
+                slow_type(af.locator('input[placeholder*="Latitude"]'), "U2723QE")
+                slow_type(af.locator('input[placeholder="Serial Number"]'), "DL-MON-8821")
+                af.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1300)
                 nav_sidebar(pg, "/company/training")
-                pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(1300)
                 nav_sidebar(pg, "/company/offboarding")
-                pg.wait_for_timeout(2400)
+                pg.wait_for_timeout(1300)
 
             def act_12(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/reports", wait_until="networkidle")
                 set_caption(pg, scenes[11]["caption_title"], scenes[11]["caption_text"], True)
-                pg.wait_for_timeout(3000)
-                pg.evaluate("window.scrollBy({top: 280, behavior: 'smooth'})")
                 pg.wait_for_timeout(2400)
+                pg.evaluate("window.scrollBy({top: 260, behavior: 'smooth'})")
+                pg.wait_for_timeout(2000)
 
             def act_13(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/roles", wait_until="networkidle")
                 set_caption(pg, scenes[12]["caption_title"], scenes[12]["caption_text"], True)
-                pg.wait_for_timeout(2400)
-                nav_sidebar(pg, "/company/users")
-                pg.wait_for_timeout(2200)
+                pg.get_by_role("button", name="+ Custom Role").click()
+                pg.wait_for_timeout(500)
+                rf = pg.locator("form").first
+                slow_type(rf.locator("input").nth(0), "Talent Acquisition Lead")
+                slow_type(rf.locator("input").nth(1), "TA_LEAD")
+                chk = rf.locator('input[type="checkbox"]')
+                if chk.count() >= 3:
+                    chk.nth(0).check()
+                    chk.nth(1).check()
+                rf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1200)
                 nav_sidebar(pg, "/company/workflows")
-                pg.wait_for_timeout(2400)
+                pg.wait_for_timeout(800)
+                wf = pg.locator("form").first
+                wf.locator("select").nth(0).select_option("Expense")
+                if wf.locator("select").nth(1).locator("option").count() > 1:
+                    wf.locator("select").nth(1).select_option(index=1)
+                slow_type(wf.locator('input[placeholder*="EXP-101"]'), "EXP-2026-09")
+                slow_type(wf.locator('input[placeholder*="Amount"]'), "15000.00")
+                slow_type(wf.locator("textarea").first, "Outstation client architecture review")
+                wf.locator('button[type="submit"]').click()
+                pg.wait_for_timeout(1200)
+                app_btn = pg.get_by_role("button", name="Approve Step").first
+                if app_btn.count() > 0:
+                    app_btn.click()
+                    pg.wait_for_timeout(1200)
 
             def act_14(pg, ctx):
                 pg.goto(close_html.as_uri(), wait_until="load")
@@ -868,7 +1001,7 @@ def main():
                     use_state = admin_state
 
                 print(f"[CAPTURE] Scene {sid}: {sc['module']} (target {scene_dur:.1f}s)...")
-                norm_mp4, captured_state = record_scene_video(
+                norm_mp4, actual_dur, captured_state = record_scene_video(
                     p, sc, scene_dur, scene_actions[sid], shot_path, rec_path, ffmpeg_exe, storage_state=use_state
                 )
                 if sid == "02" and captured_state:
@@ -881,7 +1014,7 @@ def main():
                         "start_sec": cursor_time + 0.75,
                     }
                 )
-                cursor_time += scene_dur
+                cursor_time += actual_dur
 
         # Assemble final Full HD 1920x1080 30 FPS MP4 with narration + soft corporate BGM
         concat_txt = REC_DIR / "concat_list.txt"
