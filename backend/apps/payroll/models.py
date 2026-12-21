@@ -206,3 +206,60 @@ class LoanRepayment(TenantScopedModel):
     class Meta:
         db_table = "pay_loan_repayments"
         ordering = ["-payment_date", "-id"]
+
+
+class RoleCompensationTemplate(TenantScopedModel):
+    """
+    Role-wise standard salary compensation template linked to a Designation.
+    Pulled automatically during Offer Letter rollout and editable per candidate.
+    """
+
+    designation = models.OneToOneField(
+        "employees.Designation",
+        on_delete=models.CASCADE,
+        related_name="compensation_template",
+    )
+    salary_structure = models.ForeignKey(
+        SalaryStructure,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="role_templates",
+    )
+    ctc_annual = models.DecimalField(max_digits=14, decimal_places=2)
+    basic_monthly = models.DecimalField(max_digits=12, decimal_places=2)
+    hra_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    conveyance_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    special_allowance_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    other_allowances_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    variable_pay_annual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    joining_bonus = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    tax_regime = models.CharField(
+        max_length=10, choices=SalaryRecord.TaxRegime.choices, default=SalaryRecord.TaxRegime.NEW
+    )
+    work_state = models.CharField(max_length=100, default="Maharashtra")
+    pf_applicable = models.BooleanField(default=True)
+    esi_applicable = models.BooleanField(default=False)
+    pt_applicable = models.BooleanField(default=True)
+    lwf_applicable = models.BooleanField(default=True)
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "pay_role_compensations"
+        ordering = ["designation__title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "designation"], name="uq_pay_role_comp_tenant_desig"
+            )
+        ]
+
+    @property
+    def monthly_gross_fixed(self) -> Decimal:
+        return (
+            self.basic_monthly
+            + self.hra_monthly
+            + self.conveyance_monthly
+            + self.special_allowance_monthly
+            + self.other_allowances_monthly
+        )

@@ -15,7 +15,7 @@ class AssetSerializer(serializers.ModelSerializer):
     class Meta:
         model = Asset
         fields = [
-            "id", "asset_tag", "name", "category", "serial_number",
+            "id", "asset_tag", "name", "category", "make", "model_name", "serial_number",
             "purchase_date", "purchase_cost", "assigned_to", "assigned_to_name",
             "assigned_to_code", "assigned_date", "status", "notes", "created_at",
         ]

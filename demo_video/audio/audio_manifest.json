@@ -3,9 +3,9 @@
   "brand_spoken": "R two S",
   "tts_voice": "en-GB-SoniaNeural",
   "tts_rate": "-4%",
-  "total_narration_seconds": 561.25,
-  "total_words": 1098,
-  "average_wpm": 117.4,
+  "total_narration_seconds": 571.71,
+  "total_words": 1123,
+  "average_wpm": 117.9,
   "bgm_file": "assets\\corporate_bgm.mp3",
   "scenes": [
     {
@@ -49,9 +49,9 @@
       "slug": "recruitment_onboarding",
       "module": "D. Recruitment & Onboarding",
       "audio_file": "scene_05_recruitment_onboarding.mp3",
-      "duration_seconds": 44.02,
-      "word_count": 85,
-      "wpm": 115.9
+      "duration_seconds": 54.48,
+      "word_count": 110,
+      "wpm": 121.1
     },
     {
       "id": "06",

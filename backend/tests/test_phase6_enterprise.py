@@ -78,11 +78,21 @@ def test_phase6_asset_clearance_blocks_fnf_until_returned_and_settles(phase6_ten
         LeaveBalance.objects.create(tenant=tenant_a, employee_id=emp_id, leave_type=lt, year=2026, allocated=Decimal("5.00"))
 
     # Assign Laptop asset
-    asset = client_a.post(
+    asset_res = client_a.post(
         "/api/v1/company/enterprise/assets/",
-        {"asset_tag": "LAP-001", "name": "MacBook Pro", "category": "Laptop"},
+        {
+            "asset_tag": "LAP-001",
+            "name": "MacBook Pro",
+            "category": "Laptop",
+            "make": "Apple",
+            "model_name": "MacBook Pro 14 M3",
+        },
         format="json",
-    ).data
+    )
+    assert asset_res.status_code == 201
+    asset = asset_res.data
+    assert asset["make"] == "Apple"
+    assert asset["model_name"] == "MacBook Pro 14 M3"
     assert client_a.post(f"/api/v1/company/enterprise/assets/{asset['id']}/assign/", {"employee_id": emp_id}, format="json").status_code == 200
 
     # Cannot delete assigned asset

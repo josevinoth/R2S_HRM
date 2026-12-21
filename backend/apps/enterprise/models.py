@@ -22,6 +22,8 @@ class Asset(TenantScopedModel):
     asset_tag = models.CharField(max_length=50)
     name = models.CharField(max_length=150)
     category = models.CharField(max_length=30, choices=Category.choices, default=Category.LAPTOP)
+    make = models.CharField(max_length=100, blank=True)
+    model_name = models.CharField(max_length=100, blank=True)
     serial_number = models.CharField(max_length=100, blank=True)
     purchase_date = models.DateField(null=True, blank=True)
     purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))

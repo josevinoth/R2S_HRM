@@ -1,7 +1,8 @@
 from decimal import Decimal
+import uuid
 from django.db import models
 
-from apps.core.models import TenantScopedModel
+from apps.core.models import SalaryRecord, TenantScopedModel
 
 
 class JobPosting(TenantScopedModel):
@@ -42,6 +43,8 @@ class CandidateApplication(TenantScopedModel):
         SCREENING = "Screening", "Screening"
         INTERVIEW = "Interview", "Interview"
         OFFERED = "Offered", "Offered"
+        OFFER_ACCEPTED = "Offer Accepted", "Offer Accepted"
+        OFFER_DECLINED = "Offer Declined", "Offer Declined"
         HIRED = "Hired", "Hired"
         REJECTED = "Rejected", "Rejected"
 
@@ -78,6 +81,111 @@ class CandidateApplication(TenantScopedModel):
     class Meta:
         db_table = "ops_candidates"
         ordering = ["-created_at"]
+
+
+class CandidateOffer(TenantScopedModel):
+    """
+    Formal employment offer released to a candidate with role-linked and
+    candidate-customizable compensation breakup plus tokenized acceptance workflow.
+    """
+
+    class Status(models.TextChoices):
+        RELEASED = "Released", "Released"
+        ACCEPTED = "Accepted", "Accepted"
+        DECLINED = "Declined", "Declined"
+        SUPERSEDED = "Superseded", "Superseded"
+        WITHDRAWN = "Withdrawn", "Withdrawn"
+
+    candidate = models.ForeignKey(
+        CandidateApplication, on_delete=models.CASCADE, related_name="offers"
+    )
+    offer_number = models.CharField(max_length=40)
+    offer_token = models.UUIDField(default=uuid.uuid4, unique=True, db_index=True)
+
+    role_template = models.ForeignKey(
+        "payroll.RoleCompensationTemplate",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="offers",
+    )
+    offered_designation = models.ForeignKey(
+        "employees.Designation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidate_offers",
+    )
+    department = models.ForeignKey(
+        "employees.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidate_offers",
+    )
+    offered_role_title = models.CharField(max_length=150)
+    work_location = models.CharField(max_length=120, blank=True)
+    employment_type = models.CharField(max_length=30, default="Full-Time")
+    proposed_joining_date = models.DateField()
+    offer_valid_until = models.DateField()
+    probation_months = models.PositiveSmallIntegerField(default=6)
+    notice_period_days = models.PositiveSmallIntegerField(default=30)
+
+    # Editable Compensation Breakdown (can override Role Template per candidate)
+    ctc_annual = models.DecimalField(max_digits=14, decimal_places=2)
+    basic_monthly = models.DecimalField(max_digits=12, decimal_places=2)
+    hra_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    conveyance_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    special_allowance_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    other_allowances_monthly = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    variable_pay_annual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    joining_bonus = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    tax_regime = models.CharField(
+        max_length=10, choices=SalaryRecord.TaxRegime.choices, default=SalaryRecord.TaxRegime.NEW
+    )
+    work_state = models.CharField(max_length=100, default="Maharashtra")
+    pf_applicable = models.BooleanField(default=True)
+    esi_applicable = models.BooleanField(default=False)
+    pt_applicable = models.BooleanField(default=True)
+    lwf_applicable = models.BooleanField(default=True)
+    compensation_notes = models.TextField(blank=True)
+    terms_and_conditions = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.RELEASED, db_index=True
+    )
+    released_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="released_offers",
+    )
+    released_at = models.DateTimeField(null=True, blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    accepted_signature_name = models.CharField(max_length=150, blank=True)
+    candidate_remarks = models.TextField(blank=True)
+    candidate_ip = models.CharField(max_length=64, blank=True)
+    hr_processed = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "ops_candidate_offers"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "offer_number"], name="uq_ops_offer_tenant_num"
+            )
+        ]
+
+    @property
+    def monthly_gross_fixed(self) -> Decimal:
+        return (
+            self.basic_monthly
+            + self.hra_monthly
+            + self.conveyance_monthly
+            + self.special_allowance_monthly
+            + self.other_allowances_monthly
+        )
 
 
 class AppraisalCycle(TenantScopedModel):

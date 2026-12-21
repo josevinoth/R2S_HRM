@@ -10,6 +10,7 @@ import { LoginPage } from "./pages/public/LoginPage";
 import { ForgotPasswordPage } from "./pages/public/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/public/ResetPasswordPage";
 import { ActivateAccountPage } from "./pages/public/ActivateAccountPage";
+import { OfferAcceptancePage } from "./pages/public/OfferAcceptancePage";
 
 import { SaasDashboardPage } from "./pages/saas/SaasDashboardPage";
 import { CustomerListPage } from "./pages/saas/CustomerListPage";
@@ -74,6 +75,7 @@ export const App: React.FC = () => (
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/activate-account" element={<ActivateAccountPage />} />
+        <Route path="/offer-acceptance" element={<OfferAcceptancePage />} />
 
         {/* SaaS Super Admin Portal */}
         <Route

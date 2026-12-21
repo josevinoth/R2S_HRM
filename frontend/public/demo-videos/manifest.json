@@ -7,7 +7,7 @@
       "status": "ready",
       "video_url": "/demo-videos/core-hr.mp4",
       "duration_seconds": 90.7,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "ATTENDANCE",
@@ -16,7 +16,7 @@
       "status": "ready",
       "video_url": "/demo-videos/attendance.mp4",
       "duration_seconds": 46.1,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "LEAVE",
@@ -25,7 +25,7 @@
       "status": "ready",
       "video_url": "/demo-videos/leave.mp4",
       "duration_seconds": 43.8,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "PAYROLL",
@@ -34,7 +34,7 @@
       "status": "ready",
       "video_url": "/demo-videos/payroll.mp4",
       "duration_seconds": 51.6,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "RECRUITMENT",
@@ -42,8 +42,8 @@
       "subtitle": "Job Openings (JO_10000+ID), Candidate Pipeline, Directory Panels & Conversion",
       "status": "ready",
       "video_url": "/demo-videos/recruitment.mp4",
-      "duration_seconds": 45.6,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "duration_seconds": 56.1,
+      "updated_at": "2026-12-21T02:52:26.305099+00:00"
     },
     {
       "module_code": "ESS",
@@ -52,7 +52,7 @@
       "status": "ready",
       "video_url": "/demo-videos/ess.mp4",
       "duration_seconds": 42.9,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "PERFORMANCE",
@@ -61,7 +61,7 @@
       "status": "ready",
       "video_url": "/demo-videos/performance.mp4",
       "duration_seconds": 38.4,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "EXPENSES",
@@ -70,7 +70,7 @@
       "status": "ready",
       "video_url": "/demo-videos/expenses.mp4",
       "duration_seconds": 28.9,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "ASSETS",
@@ -79,7 +79,7 @@
       "status": "ready",
       "video_url": "/demo-videos/assets.mp4",
       "duration_seconds": 25.7,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T03:04:49.922634+00:00"
     },
     {
       "module_code": "OFFBOARDING",
@@ -88,7 +88,7 @@
       "status": "ready",
       "video_url": "/demo-videos/offboarding.mp4",
       "duration_seconds": 29.8,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "LEARNING",
@@ -97,7 +97,7 @@
       "status": "ready",
       "video_url": "/demo-videos/learning.mp4",
       "duration_seconds": 26.9,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "REPORTS",
@@ -106,7 +106,7 @@
       "status": "ready",
       "video_url": "/demo-videos/reports.mp4",
       "duration_seconds": 34.3,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "ADMIN",
@@ -115,7 +115,7 @@
       "status": "ready",
       "video_url": "/demo-videos/admin.mp4",
       "duration_seconds": 80.1,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     },
     {
       "module_code": "FULL_TOUR",
@@ -124,7 +124,7 @@
       "status": "ready",
       "video_url": "/demo-videos/full-product-tour.mp4",
       "duration_seconds": 583.7,
-      "updated_at": "2026-12-20T17:54:30.280620+00:00"
+      "updated_at": "2026-12-21T02:03:47.386166+00:00"
     }
   ]
 }

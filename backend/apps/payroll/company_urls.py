@@ -7,10 +7,12 @@ from apps.payroll.views import (
     EmployeeLoanViewSet,
     PayrollRunViewSet,
     PayrollStatutoryViewSet,
+    RoleCompensationTemplateViewSet,
     TaxDeclarationViewSet,
 )
 
 router = DefaultRouter()
+router.register("role-compensations", RoleCompensationTemplateViewSet, basename="pay-role-compensations")
 router.register("compensations", EmployeeCompensationViewSet, basename="pay-compensations")
 router.register("declarations", TaxDeclarationViewSet, basename="pay-declarations")
 router.register("loans", EmployeeLoanViewSet, basename="pay-loans")

@@ -41,7 +41,7 @@ class AssetViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         "DELETE": "delete_employee",
     }
     filterset_fields = ["category", "status", "assigned_to"]
-    search_fields = ["asset_tag", "name", "serial_number"]
+    search_fields = ["asset_tag", "name", "make", "model_name", "serial_number"]
 
     def get_downstream_blockers(self, instance):
         if instance.status == Asset.Status.ASSIGNED and instance.assigned_to_id:

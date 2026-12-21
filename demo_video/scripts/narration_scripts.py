@@ -84,13 +84,14 @@ def get_scenes():
             "slug": "recruitment_onboarding",
             "module": "D. Recruitment & Onboarding",
             "route": "/company/recruitment/jobs",
-            "caption_title": "Recruitment & Onboarding",
-            "caption_text": "Job openings (JO_10000+ID), detailed descriptions, applicant tracking, directory panels & employee conversion",
+            "caption_title": "Recruitment, Offers & Onboarding",
+            "caption_text": "Job openings (JO_10000+ID), directory interview panels, role salary bands, offer acceptance links & HR onboarding",
             "narration": (
                 "The Recruitment module divides hiring cleanly into Job Openings and Applicant Tracking. "
-                "H R teams publish new job openings with automated requisition codes, department links, and detailed role descriptions. "
-                "Inside Applicant Tracking, recruiters record candidates with resumes, gender details, and experience, then schedule interviews by selecting interviewers directly from the company employee directory. "
-                "Once selected, a single click converts the candidate into an onboarding employee with joining checklist tasks ready immediately, eliminating duplicate data entry. "
+                "H R teams publish job openings with automated requisition codes, department links, and detailed role descriptions. "
+                "Inside Applicant Tracking, recruiters capture candidate profiles with resumes and schedule interviews using panelists from the employee directory. "
+                "When ready to hire, H R maintains role-wise salary compensation templates that automatically pre-fill offer packages, while allowing flexible adjustments for deserving candidates. "
+                "Releasing an offer emails a secure acceptance link directly to the candidate. Once accepted, H R is notified immediately to onboard the hire with their finalised salary structure in one click. "
                 "Let us now look at daily Attendance and Shift Management."
             ),
         },

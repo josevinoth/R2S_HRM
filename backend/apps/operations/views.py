@@ -4,19 +4,20 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
-from rest_framework import parsers, status, viewsets
+from rest_framework import parsers, permissions as drf_permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import TenantMembership
-from apps.audit.services import AuditService
-from apps.employees.models import Employee
+from apps.audit.services import AuditService, get_client_ip
+from apps.employees.models import Department, Designation, Employee
 from apps.employees.services import EmployeeService
 from apps.notifications.services import NotificationService
 from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
+    CandidateOffer,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -29,6 +30,7 @@ from apps.operations.models import (
 from apps.operations.serializers import (
     AppraisalCycleSerializer,
     CandidateApplicationSerializer,
+    CandidateOfferSerializer,
     EmployeeGoalSerializer,
     ExpenseClaimSerializer,
     JobPostingSerializer,
@@ -37,11 +39,18 @@ from apps.operations.serializers import (
     WorkflowApprovalSerializer,
     WorkflowSerializer,
 )
-from apps.payroll.models import PayrollRun
+from apps.payroll.models import EmployeeCompensation, PayrollRun, RoleCompensationTemplate
+from apps.payroll.views import RoleCompensationTemplateViewSet
 from apps.permissions.services import user_has_permission
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsSuperAdmin, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
-from common.tenant_context import platform_unscoped_context
+from common.tenant_context import platform_unscoped_context, tenant_context
+
+
+class RecruitmentRoleCompensationViewSet(RoleCompensationTemplateViewSet):
+    """Recruitment-scoped mirror so recruiters can read/manage role bands when RECRUITMENT is enabled."""
+
+    required_module = "RECRUITMENT"
 
 
 class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
@@ -97,8 +106,8 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return CandidateApplication.objects.filter(tenant=self.request.tenant).select_related(
-            "job_posting", "converted_employee"
-        )
+            "job_posting", "job_posting__department", "job_posting__designation", "converted_employee"
+        ).prefetch_related("offers")
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
@@ -184,6 +193,166 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         )
         return Response({"success": True, "data": CandidateApplicationSerializer(cand).data})
 
+    @action(detail=True, methods=["post"], url_path="release-offer")
+    def release_offer(self, request, pk=None):
+        cand = self.get_object()
+        if cand.converted_employee_id:
+            return Response(
+                {"success": False, "error": {"message": "Candidate has already been converted to an employee."}},
+                status=400,
+            )
+
+        data = request.data
+        desig_id = data.get("offered_designation") or cand.job_posting.designation_id
+        dept_id = data.get("department") or cand.job_posting.department_id
+        tpl_id = data.get("role_template")
+
+        desig = None
+        if desig_id:
+            desig = Designation.objects.filter(tenant=request.tenant, pk=desig_id).first()
+            if not desig:
+                return Response(
+                    {"success": False, "error": {"message": "Selected designation was not found in this company."}},
+                    status=403,
+                )
+
+        dept = None
+        if dept_id:
+            dept = Department.objects.filter(tenant=request.tenant, pk=dept_id).first()
+            if not dept:
+                return Response(
+                    {"success": False, "error": {"message": "Selected department was not found in this company."}},
+                    status=403,
+                )
+
+        role_tpl = None
+        if tpl_id:
+            role_tpl = RoleCompensationTemplate.objects.filter(tenant=request.tenant, pk=tpl_id).first()
+            if not role_tpl:
+                return Response(
+                    {"success": False, "error": {"message": "Role compensation template was not found in this company."}},
+                    status=403,
+                )
+
+        joining_date = data.get("proposed_joining_date")
+        valid_until = data.get("offer_valid_until")
+        if not joining_date or not valid_until:
+            return Response(
+                {"success": False, "error": {"message": "proposed_joining_date and offer_valid_until are required."}},
+                status=400,
+            )
+
+        def _dec(field_name, default="0.00"):
+            raw = data.get(field_name, default)
+            if raw in (None, ""):
+                raw = default
+            try:
+                val = Decimal(str(raw))
+            except Exception:
+                raise ValueError(f"Invalid numeric value for {field_name}.")
+            if val < Decimal("0.00"):
+                raise ValueError(f"{field_name} cannot be negative.")
+            return val.quantize(Decimal("0.01"))
+
+        try:
+            ctc_annual = _dec("ctc_annual")
+            basic_monthly = _dec("basic_monthly")
+            hra_monthly = _dec("hra_monthly")
+            conveyance_monthly = _dec("conveyance_monthly")
+            special_allowance_monthly = _dec("special_allowance_monthly")
+            other_allowances_monthly = _dec("other_allowances_monthly")
+            variable_pay_annual = _dec("variable_pay_annual")
+            joining_bonus = _dec("joining_bonus")
+        except ValueError as exc:
+            return Response({"success": False, "error": {"message": str(exc)}}, status=400)
+
+        if ctc_annual <= Decimal("0.00"):
+            return Response(
+                {"success": False, "error": {"message": "ctc_annual must be greater than zero."}},
+                status=400,
+            )
+
+        role_title = (
+            (data.get("offered_role_title") or "").strip()
+            or (desig.title if desig else "")
+            or cand.job_posting.title
+        )
+
+        with transaction.atomic():
+            CandidateOffer.objects.filter(
+                tenant=request.tenant, candidate=cand, status=CandidateOffer.Status.RELEASED
+            ).update(status=CandidateOffer.Status.SUPERSEDED)
+
+            offer = CandidateOffer.objects.create(
+                tenant=request.tenant,
+                candidate=cand,
+                offer_number=f"__TMP_{uuid.uuid4().hex[:12]}",
+                role_template=role_tpl,
+                offered_designation=desig,
+                department=dept,
+                offered_role_title=role_title,
+                work_location=(data.get("work_location") or cand.job_posting.location or "").strip(),
+                employment_type=(data.get("employment_type") or cand.job_posting.employment_type or "Full-Time").strip(),
+                proposed_joining_date=joining_date,
+                offer_valid_until=valid_until,
+                probation_months=int(data.get("probation_months") or 6),
+                notice_period_days=int(data.get("notice_period_days") or 30),
+                ctc_annual=ctc_annual,
+                basic_monthly=basic_monthly,
+                hra_monthly=hra_monthly,
+                conveyance_monthly=conveyance_monthly,
+                special_allowance_monthly=special_allowance_monthly,
+                other_allowances_monthly=other_allowances_monthly,
+                variable_pay_annual=variable_pay_annual,
+                joining_bonus=joining_bonus,
+                tax_regime=data.get("tax_regime") or "New",
+                work_state=(data.get("work_state") or "Maharashtra").strip(),
+                pf_applicable=bool(data.get("pf_applicable", True)),
+                esi_applicable=bool(data.get("esi_applicable", False)),
+                pt_applicable=bool(data.get("pt_applicable", True)),
+                lwf_applicable=bool(data.get("lwf_applicable", True)),
+                compensation_notes=(data.get("compensation_notes") or "").strip(),
+                terms_and_conditions=(data.get("terms_and_conditions") or "").strip(),
+                status=CandidateOffer.Status.RELEASED,
+                released_by=request.user,
+                released_at=timezone.now(),
+            )
+            num = 10000 + offer.id
+            offer_num = f"OFR_{num}"
+            while CandidateOffer.objects.filter(tenant=request.tenant, offer_number=offer_num).exclude(pk=offer.pk).exists():
+                num += 1
+                offer_num = f"OFR_{num}"
+            offer.offer_number = offer_num
+            offer.save(update_fields=["offer_number", "updated_at"])
+
+            cand.stage = CandidateApplication.Stage.OFFERED
+            cand.save(update_fields=["stage", "updated_at"])
+
+        accept_url = NotificationService.send_candidate_offer(
+            offer=offer,
+            candidate=cand,
+            company_name=request.tenant.company_name,
+        )
+        AuditService.log(
+            action="OFFER_RELEASED",
+            module="Recruitment",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=offer.offer_number,
+            success=True,
+            details={"candidate_id": cand.id, "ctc_annual": str(ctc_annual)},
+        )
+        return Response(
+            {
+                "success": True,
+                "acceptance_url": accept_url,
+                "offer": CandidateOfferSerializer(offer).data,
+                "data": CandidateApplicationSerializer(cand).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
     @action(detail=True, methods=["post"], url_path="convert-to-employee")
     def convert_to_employee(self, request, pk=None):
         cand = self.get_object()
@@ -198,12 +367,31 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
                 status=400,
             )
 
+        active_offer = (
+            cand.offers.filter(status=CandidateOffer.Status.ACCEPTED).order_by("-created_at").first()
+            or cand.offers.filter(status=CandidateOffer.Status.RELEASED).order_by("-created_at").first()
+        )
+
         name_parts = (cand.full_name or "").strip().split()
         first_name = name_parts[0] if name_parts else "New"
         last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else "Joiner"
         next_num = Employee.objects.filter(tenant=request.tenant).count() + 1
         emp_code = (request.data.get("employee_code") or f"EMP-{next_num:04d}").strip()
-        doj = request.data.get("date_of_joining") or timezone.localdate().isoformat()
+        doj = (
+            request.data.get("date_of_joining")
+            or (active_offer.proposed_joining_date.isoformat() if active_offer else timezone.localdate().isoformat())
+        )
+        dept = active_offer.department if active_offer and active_offer.department_id else cand.job_posting.department
+        desig = (
+            active_offer.offered_designation
+            if active_offer and active_offer.offered_designation_id
+            else cand.job_posting.designation
+        )
+        emp_type = (
+            active_offer.employment_type
+            if active_offer
+            else (cand.job_posting.employment_type or Employee.EmploymentType.FULL_TIME)
+        )
 
         try:
             with transaction.atomic():
@@ -216,15 +404,40 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
                         "email": cand.email,
                         "phone": cand.phone,
                         "gender": cand.gender,
-                        "department": cand.job_posting.department,
-                        "designation": cand.job_posting.designation,
-                        "employment_type": cand.job_posting.employment_type or Employee.EmploymentType.FULL_TIME,
+                        "department": dept,
+                        "designation": desig,
+                        "employment_type": emp_type,
                         "employment_status": Employee.EmploymentStatus.ONBOARDING,
                         "date_of_joining": doj,
                     },
                     performed_by=request.user,
                     request=request,
                 )
+                comp_created = False
+                if active_offer:
+                    EmployeeCompensation.objects.create(
+                        tenant=request.tenant,
+                        employee=emp,
+                        ctc_annual=active_offer.ctc_annual,
+                        basic_monthly=active_offer.basic_monthly,
+                        hra_monthly=active_offer.hra_monthly,
+                        special_allowance_monthly=active_offer.special_allowance_monthly,
+                        other_allowances_monthly=(
+                            active_offer.other_allowances_monthly + active_offer.conveyance_monthly
+                        ),
+                        tax_regime=active_offer.tax_regime,
+                        work_state=active_offer.work_state,
+                        effective_from=doj,
+                        pf_applicable=active_offer.pf_applicable,
+                        esi_applicable=active_offer.esi_applicable,
+                        pt_applicable=active_offer.pt_applicable,
+                        lwf_applicable=active_offer.lwf_applicable,
+                        is_active=True,
+                    )
+                    active_offer.hr_processed = True
+                    active_offer.save(update_fields=["hr_processed", "updated_at"])
+                    comp_created = True
+
                 cand.converted_employee = emp
                 cand.stage = CandidateApplication.Stage.HIRED
                 cand.save(update_fields=["converted_employee", "stage", "updated_at"])
@@ -240,15 +453,224 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
             request=request,
             record_reference=f"{cand.id}->{emp.employee_code}",
             success=True,
+            details={"offer_number": active_offer.offer_number if active_offer else None, "compensation_applied": comp_created},
         )
         return Response(
             {
                 "success": True,
                 "employee_id": emp.id,
                 "employee_code": emp.employee_code,
+                "compensation_applied": comp_created,
                 "data": CandidateApplicationSerializer(cand).data,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class CandidateOfferViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = CandidateOfferSerializer
+    permission_classes = [HasTenantPermission]
+    required_module = "RECRUITMENT"
+    required_permission = "manage_recruitment"
+    filterset_fields = ["candidate", "status", "hr_processed"]
+
+    def get_queryset(self):
+        return CandidateOffer.objects.filter(tenant=self.request.tenant).select_related(
+            "candidate", "offered_designation", "department", "released_by"
+        )
+
+    @action(detail=True, methods=["post"])
+    def withdraw(self, request, pk=None):
+        offer = self.get_object()
+        if offer.status != CandidateOffer.Status.RELEASED:
+            return Response(
+                {"success": False, "error": {"message": "Only released offers can be withdrawn."}},
+                status=400,
+            )
+        offer.status = CandidateOffer.Status.WITHDRAWN
+        offer.save(update_fields=["status", "updated_at"])
+        AuditService.log(
+            action="OFFER_WITHDRAWN",
+            module="Recruitment",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=offer.offer_number,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(offer).data})
+
+
+def _serialize_public_offer(offer: CandidateOffer, request=None) -> dict:
+    tenant = offer.tenant
+    cand = offer.candidate
+    logo_url = None
+    if tenant.company_logo and request is not None:
+        logo_url = request.build_absolute_uri(tenant.company_logo.url)
+    elif tenant.company_logo:
+        logo_url = tenant.company_logo.url
+
+    return {
+        "offer_number": offer.offer_number,
+        "status": offer.status,
+        "is_expired": bool(
+            offer.status == CandidateOffer.Status.RELEASED and offer.offer_valid_until < timezone.localdate()
+        ),
+        "company": {
+            "name": tenant.company_name,
+            "legal_name": tenant.legal_company_name or tenant.company_name,
+            "logo": logo_url,
+            "email": tenant.company_email,
+            "phone": tenant.company_phone,
+            "address": tenant.registered_address or f"{tenant.city}, {tenant.state}, {tenant.country}".strip(", "),
+        },
+        "candidate": {
+            "full_name": cand.full_name,
+            "email": cand.email,
+        },
+        "role": {
+            "title": offer.offered_role_title,
+            "job_code": cand.job_posting.code,
+            "designation": offer.offered_designation.title if offer.offered_designation else offer.offered_role_title,
+            "department": offer.department.name if offer.department else "General",
+            "work_location": offer.work_location or "Office / Hybrid",
+            "employment_type": offer.employment_type,
+            "proposed_joining_date": offer.proposed_joining_date.isoformat(),
+            "offer_valid_until": offer.offer_valid_until.isoformat(),
+            "probation_months": offer.probation_months,
+            "notice_period_days": offer.notice_period_days,
+        },
+        "compensation": {
+            "ctc_annual": str(offer.ctc_annual),
+            "basic_monthly": str(offer.basic_monthly),
+            "hra_monthly": str(offer.hra_monthly),
+            "conveyance_monthly": str(offer.conveyance_monthly),
+            "special_allowance_monthly": str(offer.special_allowance_monthly),
+            "other_allowances_monthly": str(offer.other_allowances_monthly),
+            "monthly_gross_fixed": str(offer.monthly_gross_fixed),
+            "variable_pay_annual": str(offer.variable_pay_annual),
+            "joining_bonus": str(offer.joining_bonus),
+            "tax_regime": offer.tax_regime,
+            "work_state": offer.work_state,
+            "pf_applicable": offer.pf_applicable,
+            "esi_applicable": offer.esi_applicable,
+            "pt_applicable": offer.pt_applicable,
+            "lwf_applicable": offer.lwf_applicable,
+            "compensation_notes": offer.compensation_notes,
+        },
+        "terms_and_conditions": offer.terms_and_conditions,
+        "released_at": offer.released_at.isoformat() if offer.released_at else None,
+        "responded_at": offer.responded_at.isoformat() if offer.responded_at else None,
+        "accepted_signature_name": offer.accepted_signature_name,
+        "candidate_remarks": offer.candidate_remarks,
+    }
+
+
+class PublicOfferDetailView(APIView):
+    permission_classes = [drf_permissions.AllowAny]
+
+    def get(self, request, token):
+        with platform_unscoped_context():
+            offer = (
+                CandidateOffer.unscoped_objects.select_related(
+                    "tenant", "candidate", "candidate__job_posting", "offered_designation", "department"
+                )
+                .filter(offer_token=token)
+                .first()
+            )
+            if not offer:
+                return Response(
+                    {"success": False, "error": {"message": "Invalid or expired offer link."}},
+                    status=404,
+                )
+            return Response({"success": True, "data": _serialize_public_offer(offer, request=request)})
+
+
+class PublicOfferRespondView(APIView):
+    permission_classes = [drf_permissions.AllowAny]
+
+    def post(self, request, token):
+        decision = (request.data.get("decision") or "").strip()
+        signature_name = (request.data.get("signature_name") or "").strip()
+        remarks = (request.data.get("remarks") or "").strip()
+
+        if decision not in (CandidateOffer.Status.ACCEPTED, CandidateOffer.Status.DECLINED):
+            return Response(
+                {"success": False, "error": {"message": "Decision must be 'Accepted' or 'Declined'."}},
+                status=400,
+            )
+        if decision == CandidateOffer.Status.ACCEPTED and not signature_name:
+            return Response(
+                {"success": False, "error": {"message": "Please enter your full name as digital signature to accept the offer."}},
+                status=400,
+            )
+
+        with platform_unscoped_context():
+            offer = (
+                CandidateOffer.unscoped_objects.select_related(
+                    "tenant", "candidate", "candidate__job_posting",
+                    "candidate__job_posting__posted_by", "offered_designation",
+                    "department", "released_by",
+                )
+                .filter(offer_token=token)
+                .first()
+            )
+            if not offer:
+                return Response(
+                    {"success": False, "error": {"message": "Invalid or expired offer link."}},
+                    status=404,
+                )
+
+        if offer.status != CandidateOffer.Status.RELEASED:
+            return Response(
+                {"success": False, "error": {"message": f"This offer is already marked as '{offer.status}'."}},
+                status=400,
+            )
+        if offer.offer_valid_until < timezone.localdate():
+            return Response(
+                {"success": False, "error": {"message": f"This offer expired on {offer.offer_valid_until}."}},
+                status=400,
+            )
+
+        ip_addr = get_client_ip(request) or ""
+        with transaction.atomic(), tenant_context(offer.tenant_id):
+            offer.status = decision
+            offer.responded_at = timezone.now()
+            offer.accepted_signature_name = signature_name if decision == CandidateOffer.Status.ACCEPTED else ""
+            offer.candidate_remarks = remarks
+            offer.candidate_ip = ip_addr
+            offer.save()
+
+            cand = offer.candidate
+            cand.stage = (
+                CandidateApplication.Stage.OFFER_ACCEPTED
+                if decision == CandidateOffer.Status.ACCEPTED
+                else CandidateApplication.Stage.OFFER_DECLINED
+            )
+            cand.save(update_fields=["stage", "updated_at"])
+
+            NotificationService.notify_hr_offer_response(offer=offer, candidate=cand, decision=decision)
+            AuditService.log(
+                action="OFFER_ACCEPTED" if decision == CandidateOffer.Status.ACCEPTED else "OFFER_DECLINED",
+                module="Recruitment",
+                user=None,
+                tenant=offer.tenant,
+                request=request,
+                record_reference=offer.offer_number,
+                success=True,
+                details={"candidate_email": cand.email, "decision": decision},
+            )
+
+        return Response(
+            {
+                "success": True,
+                "message": (
+                    f"Thank you! Your acceptance of offer {offer.offer_number} has been recorded and HR has been notified."
+                    if decision == CandidateOffer.Status.ACCEPTED
+                    else f"Your response declining offer {offer.offer_number} has been recorded and shared with HR."
+                ),
+                "data": _serialize_public_offer(offer, request=request),
+            }
         )
 
 

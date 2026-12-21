@@ -16,6 +16,7 @@ from apps.payroll.models import (
     EmployeeLoan,
     PayrollRun,
     Payslip,
+    RoleCompensationTemplate,
     TaxDeclaration,
 )
 from apps.payroll.serializers import (
@@ -23,12 +24,86 @@ from apps.payroll.serializers import (
     EmployeeLoanSerializer,
     PayrollRunSerializer,
     PayslipSerializer,
+    RoleCompensationTemplateSerializer,
     TaxDeclarationSerializer,
 )
 from apps.payroll.services import PayrollService
 from apps.permissions.services import user_has_permission
 from common.exports import csv_download_response
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
+
+
+class RoleCompensationTemplateViewSet(viewsets.ModelViewSet):
+    serializer_class = RoleCompensationTemplateSerializer
+    permission_classes = [HasTenantPermission]
+    required_module = "PAYROLL"
+    permission_map = {
+        "GET": ["view_payroll", "manage_recruitment"],
+        "POST": ["process_payroll", "manage_recruitment"],
+        "PUT": ["process_payroll", "manage_recruitment"],
+        "PATCH": ["process_payroll", "manage_recruitment"],
+        "DELETE": ["process_payroll", "manage_recruitment"],
+    }
+    filterset_fields = ["designation", "tax_regime", "work_state", "is_active"]
+
+    def get_queryset(self):
+        return RoleCompensationTemplate.objects.filter(tenant=self.request.tenant).select_related(
+            "designation", "designation__department"
+        )
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        designation = serializer.validated_data["designation"]
+        if designation.tenant_id != request.tenant.id:
+            return Response(
+                {"success": False, "error": {"message": "Cross-tenant designation reference is prohibited."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if RoleCompensationTemplate.objects.filter(tenant=request.tenant, designation=designation).exists():
+            return Response(
+                {
+                    "success": False,
+                    "error": {
+                        "message": f"A compensation template for role '{designation.title}' already exists. Edit the existing template instead."
+                    },
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        tpl = serializer.save(tenant=request.tenant)
+        AuditService.log(
+            action="ROLE_COMPENSATION_CREATED",
+            module="Payroll",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=designation.code,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(tpl).data}, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        designation = serializer.validated_data.get("designation", instance.designation)
+        if designation.tenant_id != request.tenant.id:
+            return Response(
+                {"success": False, "error": {"message": "Cross-tenant designation reference is prohibited."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        tpl = serializer.save()
+        AuditService.log(
+            action="ROLE_COMPENSATION_UPDATED",
+            module="Payroll",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=tpl.designation.code,
+            success=True,
+        )
+        return Response({"success": True, "data": self.get_serializer(tpl).data})
 
 
 class EmployeeCompensationViewSet(viewsets.ModelViewSet):

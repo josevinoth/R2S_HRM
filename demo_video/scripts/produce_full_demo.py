@@ -55,6 +55,7 @@ from apps.leaves.models import CompOffRequest, LeaveBalance, LeaveRequest, Leave
 from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
+    CandidateOffer,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -65,7 +66,7 @@ from apps.operations.models import (
 )
 from apps.core.models import StatutoryConfiguration
 from apps.enablement.models import EmployeeTraining, HRLetterRequest, TrainingCourse
-from apps.payroll.models import EmployeeCompensation, EmployeeLoan, PayrollRun, TaxDeclaration
+from apps.payroll.models import EmployeeCompensation, EmployeeLoan, PayrollRun, RoleCompensationTemplate, TaxDeclaration
 from apps.payroll.services import PayrollService
 from apps.permissions.models import Role, UserRole
 from apps.permissions.services import seed_rbac_defaults
@@ -352,7 +353,14 @@ def setup_isolated_demo_tenant():
             date_of_joining=date(2025, 8, 15),
         )
 
-        # Recruitment data
+        # Role Compensation Band & Recruitment data
+        RoleCompensationTemplate.objects.create(
+            tenant=tenant, designation=des_sr,
+            ctc_annual=Decimal("1200000.00"), basic_monthly=Decimal("50000.00"),
+            hra_monthly=Decimal("20000.00"), conveyance_monthly=Decimal("1600.00"),
+            special_allowance_monthly=Decimal("28400.00"), variable_pay_annual=Decimal("100000.00"),
+            work_state="Karnataka", tax_regime="New",
+        )
         job = JobPosting.objects.create(
             tenant=tenant, title="Full Stack Engineer", code="JO_10001", department=dept_eng,
             designation=des_sr, location="Bengaluru (Hybrid)", openings_count=2,
@@ -473,9 +481,9 @@ def setup_isolated_demo_tenant():
             amount=Decimal("12450.00"), status=ExpenseClaim.Status.PENDING,
         )
         Asset.objects.create(
-            tenant=tenant, asset_tag="IT-LAP-101", name="Apple MacBook Pro 14 M3",
-            category=Asset.Category.LAPTOP, serial_number="C02DEMO101",
-            assigned_to=divya, assigned_date=date(2025, 2, 1), status=Asset.Status.ASSIGNED,
+            tenant=tenant, asset_tag="IT-LAP-101", name="Apple MacBook Pro 14",
+            category=Asset.Category.LAPTOP, make="Apple", model_name="MacBook Pro 14 M3",
+            serial_number="C02DEMO101", assigned_to=divya, assigned_date=date(2025, 2, 1), status=Asset.Status.ASSIGNED,
         )
         course = TrainingCourse.objects.create(
             tenant=tenant, code="LMS-SEC-01", title="Information Security & Data Privacy",
@@ -532,6 +540,8 @@ def cleanup_demo_tenant(tenant_id: int, emails: list[str]):
         PerformanceReview.unscoped_objects.filter(tenant_id=tenant_id).delete()
         EmployeeGoal.unscoped_objects.filter(tenant_id=tenant_id).delete()
         AppraisalCycle.unscoped_objects.filter(tenant_id=tenant_id).delete()
+        CandidateOffer.unscoped_objects.filter(tenant_id=tenant_id).delete()
+        RoleCompensationTemplate.unscoped_objects.filter(tenant_id=tenant_id).delete()
         CandidateApplication.unscoped_objects.filter(tenant_id=tenant_id).delete()
         JobPosting.unscoped_objects.filter(tenant_id=tenant_id).delete()
         PayrollRun.unscoped_objects.filter(tenant_id=tenant_id).delete()
@@ -728,17 +738,19 @@ def main():
             def act_05(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/recruitment/jobs", wait_until="networkidle")
                 set_caption(pg, scenes[4]["caption_title"], scenes[4]["caption_text"], True)
-                pg.wait_for_timeout(2200)
-                eye = pg.locator('button[title="View Job Description"]').first
-                if eye.count() > 0:
-                    eye.click()
-                    pg.wait_for_timeout(2200)
+                pg.wait_for_timeout(2000)
                 nav_sidebar(pg, "/company/recruitment/tracking")
                 pg.wait_for_timeout(2200)
-                cal = pg.locator('button[title="Schedule Interview"]').first
-                if cal.count() > 0:
-                    cal.click()
-                    pg.wait_for_timeout(2400)
+                bands_btn = pg.get_by_role("button", name="Role Salary Bands").first
+                if bands_btn.count() > 0:
+                    bands_btn.click()
+                    pg.wait_for_timeout(2200)
+                    bands_btn.click()
+                    pg.wait_for_timeout(600)
+                offer_btn = pg.get_by_role("button", name="Release Offer").first
+                if offer_btn.count() > 0:
+                    offer_btn.click()
+                    pg.wait_for_timeout(3200)
 
             def act_06(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/attendance", wait_until="networkidle")

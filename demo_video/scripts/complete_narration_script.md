@@ -2,7 +2,7 @@
 
 - **Configurable Brand:** `R2S` (spoken as `R two S`)
 - **Voice Profile:** British-International English Female (`en-GB-SoniaNeural`)
-- **Total Spoken Words:** 1098 words (~9.0 minutes at ~122 WPM)
+- **Total Spoken Words:** 1123 words (~9.2 minutes at ~122 WPM)
 
 ---
 
@@ -44,10 +44,10 @@
 
 ## Scene 05: D. Recruitment & Onboarding
 - **Screen / Route:** `/company/recruitment/jobs`
-- **Overlay Caption:** **Recruitment & Onboarding** — Job openings (JO_10000+ID), detailed descriptions, applicant tracking, directory panels & employee conversion
-- **Word Count:** 85 words (~42s)
+- **Overlay Caption:** **Recruitment, Offers & Onboarding** — Job openings (JO_10000+ID), directory interview panels, role salary bands, offer acceptance links & HR onboarding
+- **Word Count:** 110 words (~54s)
 
-> The Recruitment module divides hiring cleanly into Job Openings and Applicant Tracking. H R teams publish new job openings with automated requisition codes, department links, and detailed role descriptions. Inside Applicant Tracking, recruiters record candidates with resumes, gender details, and experience, then schedule interviews by selecting interviewers directly from the company employee directory. Once selected, a single click converts the candidate into an onboarding employee with joining checklist tasks ready immediately, eliminating duplicate data entry. Let us now look at daily Attendance and Shift Management.
+> The Recruitment module divides hiring cleanly into Job Openings and Applicant Tracking. H R teams publish job openings with automated requisition codes, department links, and detailed role descriptions. Inside Applicant Tracking, recruiters capture candidate profiles with resumes and schedule interviews using panelists from the employee directory. When ready to hire, H R maintains role-wise salary compensation templates that automatically pre-fill offer packages, while allowing flexible adjustments for deserving candidates. Releasing an offer emails a secure acceptance link directly to the candidate. Once accepted, H R is notified immediately to onboard the hire with their finalised salary structure in one click. Let us now look at daily Attendance and Shift Management.
 
 ---
 
