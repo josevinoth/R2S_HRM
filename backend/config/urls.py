@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/v1/company/time/", include("apps.attendance.company_urls")),
     path("api/v1/company/leaves/", include("apps.leaves.company_urls")),
     path("api/v1/company/payroll/", include("apps.payroll.company_urls")),
+    path("api/v1/company/analytics/", include("apps.analytics.urls")),
     path("api/v1/company/ops/", include("apps.operations.company_urls")),
     path("api/v1/company/enterprise/", include("apps.enterprise.company_urls")),
     path("api/v1/company/enablement/", include("apps.enablement.company_urls")),

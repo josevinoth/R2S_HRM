@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Download, Plus, Search, Upload, UserCheck, UserPlus, Users, Clock } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
@@ -9,6 +9,7 @@ import { PhoneInput } from "../../components/PhoneInput";
 import { UserAccessPanel } from "../../components/UserAccessPanel";
 
 export const EmployeeDirectoryPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const { hasPermission } = useAuth();
   const canManageUsers = hasPermission("manage_users");
   const [activeTab, setActiveTab] = useState<"directory" | "access">("directory");
@@ -18,7 +19,7 @@ export const EmployeeDirectoryPage: React.FC = () => {
   const [designations, setDesignations] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [deptFilter, setDeptFilter] = useState("");
+  const [deptFilter, setDeptFilter] = useState(() => searchParams.get("department") || "");
   const [showAdd, setShowAdd] = useState(false);
   const CSV_TEMPLATE =
     "employee_code,first_name,last_name,email,phone,department_code,designation_code,employment_type,employment_status,date_of_joining\n" +
