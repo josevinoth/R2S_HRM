@@ -227,3 +227,9 @@ def test_role_compensation_offer_rollout_acceptance_hr_processing(offer_tenants)
 
     offer_obj = CandidateOffer.unscoped_objects.get(offer_token=offer_token)
     assert offer_obj.hr_processed is True
+
+    # 7. Verify all new offer & joining stages are accepted cleanly by move-stage
+    for st in ("Offer Accepted", "Offer Rejected", "Offer On Hold", "Offer Withdrawn", "Joined", "No Show"):
+        mv = client_a.post(f"/api/v1/company/ops/candidates/{cand_id}/move-stage/", {"stage": st}, format="json")
+        assert mv.status_code == 200
+        assert mv.data["data"]["stage"] == st

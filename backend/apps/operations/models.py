@@ -44,8 +44,13 @@ class CandidateApplication(TenantScopedModel):
         INTERVIEW = "Interview", "Interview"
         OFFERED = "Offered", "Offered"
         OFFER_ACCEPTED = "Offer Accepted", "Offer Accepted"
+        OFFER_REJECTED = "Offer Rejected", "Offer Rejected"
+        OFFER_ON_HOLD = "Offer On Hold", "Offer On Hold"
+        OFFER_WITHDRAWN = "Offer Withdrawn", "Offer Withdrawn"
         OFFER_DECLINED = "Offer Declined", "Offer Declined"
         HIRED = "Hired", "Hired"
+        JOINED = "Joined", "Joined"
+        NO_SHOW = "No Show", "No Show"
         REJECTED = "Rejected", "Rejected"
 
     class Gender(models.TextChoices):

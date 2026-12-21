@@ -44,6 +44,7 @@ from produce_full_demo import (
     nav_sidebar,
     set_caption,
     setup_isolated_demo_tenant,
+    slow_type,
 )
 
 TTS_VOICE = os.environ.get("HR_TTS_VOICE", "en-GB-SoniaNeural")
@@ -103,38 +104,37 @@ def record_extra_modules(ffmpeg_exe: str, bgm_path: Path):
     extra_scripts = {
         "expenses": (
             "Expenses & Reimbursements",
-            "Submit travel, meal & equipment claims with receipts and finance approvals",
+            "Select employee, enter travel/meal claim amount & category, submit, and approve reimbursement",
             (
                 "Welcome to the Expenses and Reimbursements module. "
-                "Employees submit travel, food, internet, or equipment expense claims along with uploaded receipts for verification. "
-                "Finance reviewers inspect pending requests, verify amounts against company policy, and approve or mark claims as reimbursed in seconds, giving management clear visibility into category-wise operational spend."
+                "To file a claim, select the employee, enter a clear expense title, choose the category such as travel, meals, or equipment, pick the expense date, and enter the claim amount before clicking Submit Expense Claim. "
+                "Pending claims appear immediately in the table below, where authorised finance reviewers verify amounts and click Approve or Mark Reimbursed in one click."
             ),
         ),
         "assets": (
             "Assets & IT Allocation",
-            "Track company laptops, monitors & mobile devices with employee assignment history",
+            "Enter asset tag, name, category, Make, Model, Serial #, and cost, then assign directly to an employee",
             (
                 "Let us look at Assets and I T Allocation. "
-                "Administrators register laptops, monitors, mobile devices, and software licences with unique asset tags and serial numbers. "
-                "Assets are assigned directly to employees from the directory and remain linked until returned during offboarding clearances, preventing equipment loss across growing teams."
+                "To register company hardware, enter the unique asset tag, asset name, category, manufacturer make, exact model, serial number, and purchase cost, then click Add Asset. "
+                "Once saved in the inventory table, select an employee from the dropdown and click Assign so the equipment stays tracked until offboarding clearance."
             ),
         ),
         "offboarding": (
             "Offboarding & F&F Settlement",
-            "Resignation workflow, mandatory IT asset clearance, gratuity & full-and-final exit",
+            "Select exiting employee, enter resignation date, last working day, reason, and process F&F settlement",
             (
                 "The Offboarding module brings structure and compliance to employee exits. "
-                "When an exit request is submitted, H R tracks the notice period and last working day while verifying that all assigned company assets are cleared first. "
-                "Once clearances are complete, the system calculates leave encashment, gratuity, deductions, and net full-and-final settlement, and automatically revokes user portal access."
+                "Select the exiting employee, confirm the resignation date and last working day, enter the exit reason, and click Submit Exit. "
+                "The platform checks for any pending company assets first, then calculates leave encashment, gratuity, and full-and-final settlement cleanly in one step."
             ),
         ),
         "learning": (
             "Learning & Certifications (LMS)",
-            "Mandatory compliance courses, employee enrollments, progress & completion certificates",
+            "Enter course code, title, category, mode, hours & certification, enroll staff, and issue certificates",
             (
-                "With the Learning Management module, H R teams create mandatory compliance, safety, or technical training courses. "
-                "Administrators enrol staff across departments and track completion percentages in real time. "
-                "Once a course reaches one hundred percent completion, a unique certificate number is generated automatically, keeping compliance audits effortless."
+                "With the Learning Management module, H R enters a course code, title, category, delivery mode, instructor name, duration hours, and optional certification title before clicking Create Course. "
+                "Switching to Enrollments and Certificates lets administrators assign the course to specific employees with due dates and update completion progress to issue certificates automatically."
             ),
         ),
     }
@@ -190,8 +190,70 @@ def record_extra_modules(ffmpeg_exe: str, bgm_path: Path):
                 t0 = time.monotonic()
                 pg.goto(f"{FRONTEND_URL}{route_map[key]}", wait_until="networkidle")
                 set_caption(pg, title, sub, True)
-                pg.wait_for_timeout(3000)
-                pg.evaluate("window.scrollBy({top: 240, behavior: 'smooth'})")
+                pg.wait_for_timeout(700)
+
+                if key == "expenses":
+                    f = pg.locator("form").first
+                    if f.locator("select").first.locator("option").count() > 1:
+                        f.locator("select").first.select_option(index=1)
+                    slow_type(f.locator('input[placeholder*="Expense Title"]'), "Client UX Discovery Lunch")
+                    f.locator("select").nth(1).select_option("Meals")
+                    slow_type(f.locator('input[placeholder*="Amount"]'), "4250.00")
+                    f.locator('button[type="submit"]').click()
+                    pg.wait_for_timeout(1200)
+                    app_btn = pg.get_by_role("button", name="Approve").first
+                    if app_btn.count() > 0:
+                        app_btn.click()
+                        pg.wait_for_timeout(1200)
+                elif key == "assets":
+                    f = pg.locator("form").first
+                    slow_type(f.locator('input[placeholder="AST-01"]'), "IT-MON-204")
+                    slow_type(f.locator('input[placeholder="MacBook Pro"]'), "UltraSharp 27 4K Monitor")
+                    f.locator("select").first.select_option("Monitor")
+                    slow_type(f.locator('input[placeholder*="Apple"]'), "Dell")
+                    slow_type(f.locator('input[placeholder*="Latitude"]'), "U2723QE")
+                    slow_type(f.locator('input[placeholder="Serial Number"]'), "DL-MON-8821")
+                    slow_type(f.locator('input[placeholder="0.00"]'), "48500.00")
+                    f.locator('button[type="submit"]').click()
+                    pg.wait_for_timeout(1400)
+                    ass_btn = pg.get_by_role("button", name="Assign").first
+                    if ass_btn.count() > 0:
+                        ass_btn.click()
+                        pg.wait_for_timeout(1200)
+                elif key == "offboarding":
+                    f = pg.locator("form").first
+                    if f.locator("select").first.locator("option").count() > 2:
+                        f.locator("select").first.select_option(index=2)
+                    slow_type(f.locator("input").nth(2), "Relocating overseas for higher studies")
+                    f.locator('button[type="submit"]').click()
+                    pg.wait_for_timeout(1400)
+                    stl = pg.get_by_role("button", name="Settle").first
+                    if stl.count() > 0:
+                        stl.click()
+                        pg.wait_for_timeout(1400)
+                elif key == "learning":
+                    f = pg.locator("form").first
+                    slow_type(f.locator('input[placeholder="Code *"]'), "LMS-POSH-01")
+                    slow_type(f.locator('input[placeholder="Course Title *"]'), "POSH Workplace Conduct")
+                    f.locator("select").nth(0).select_option("Compliance")
+                    f.locator("select").nth(1).select_option("Instructor-Led")
+                    slow_type(f.locator('input[placeholder="Instructor"]'), "Ananya Nair")
+                    slow_type(f.locator('input[placeholder*="Certification Name"]'), "POSH Certified 2026")
+                    f.locator('#mandatoryCheck').check()
+                    slow_type(f.locator('textarea'), "Mandatory annual workplace conduct and safety training.")
+                    f.locator('button[type="submit"]').click()
+                    pg.wait_for_timeout(1300)
+                    pg.locator("button.nav-link", has_text="Enrollments").first.click()
+                    pg.wait_for_timeout(1200)
+                    ef = pg.locator("form").first
+                    if ef.locator("select").count() >= 2:
+                        if ef.locator("select").nth(0).locator("option").count() > 1:
+                            ef.locator("select").nth(0).select_option(index=1)
+                        if ef.locator("select").nth(1).locator("option").count() > 1:
+                            ef.locator("select").nth(1).select_option(index=1)
+                        ef.locator('button[type="submit"]').click()
+                        pg.wait_for_timeout(1300)
+
                 elapsed = time.monotonic() - t0
                 if elapsed < dur:
                     pg.wait_for_timeout(int((dur - elapsed) * 1000))
@@ -201,9 +263,10 @@ def record_extra_modules(ffmpeg_exe: str, bgm_path: Path):
                 raw_dst = REC_DIR / f"raw_mod_{key}.webm"
                 shutil.copy2(raw, raw_dst)
                 shutil.rmtree(tmp_dir, ignore_errors=True)
+                actual_dur = max(dur, get_duration(ffmpeg_exe, raw_dst) + 0.35)
                 out_mp4 = PUBLIC_VIDEO_DIR / f"{key}.mp4"
-                mux_single_module(ffmpeg_exe, raw_dst, mp3, bgm_path, out_mp4, dur)
-                print(f"[PUBLISHED] {out_mp4.name} ({dur:.1f}s)")
+                mux_single_module(ffmpeg_exe, raw_dst, mp3, bgm_path, out_mp4, actual_dur)
+                print(f"[PUBLISHED] {out_mp4.name} ({actual_dur:.1f}s)")
 
             browser.close()
     finally:
@@ -229,7 +292,7 @@ def main():
     def build_from_scene(sid: str, slug: str, out_slug: str):
         raw_webm = REC_DIR / f"raw_{sid}_{slug}.webm"
         mp3 = AUDIO_DIR / audio_meta[sid]["audio_file"]
-        dur = audio_meta[sid]["duration_seconds"] + 1.6
+        dur = max(audio_meta[sid]["duration_seconds"] + 1.6, get_duration(ffmpeg_exe, raw_webm) + 0.35)
         out_mp4 = PUBLIC_VIDEO_DIR / f"{out_slug}.mp4"
         mux_single_module(ffmpeg_exe, raw_webm, mp3, bgm_path, out_mp4, dur)
         print(f"[PUBLISHED] {out_mp4.name} ({dur:.1f}s)")
@@ -244,7 +307,7 @@ def main():
         AUDIO_DIR / audio_meta["03"]["audio_file"],
         bgm_path,
         part_org,
-        audio_meta["03"]["duration_seconds"] + 1.6,
+        max(audio_meta["03"]["duration_seconds"] + 1.6, get_duration(ffmpeg_exe, REC_DIR / "raw_03_organisation_management.webm") + 0.35),
     )
     mux_single_module(
         ffmpeg_exe,
@@ -252,7 +315,7 @@ def main():
         AUDIO_DIR / audio_meta["04"]["audio_file"],
         bgm_path,
         part_emp,
-        audio_meta["04"]["duration_seconds"] + 1.6,
+        max(audio_meta["04"]["duration_seconds"] + 1.6, get_duration(ffmpeg_exe, REC_DIR / "raw_04_employee_management.webm") + 0.35),
     )
     concat_two_videos(ffmpeg_exe, part_org, part_emp, PUBLIC_VIDEO_DIR / "core-hr.mp4")
     part_org.unlink(missing_ok=True)
@@ -268,7 +331,7 @@ def main():
         AUDIO_DIR / audio_meta["02"]["audio_file"],
         bgm_path,
         part_dash,
-        audio_meta["02"]["duration_seconds"] + 1.6,
+        max(audio_meta["02"]["duration_seconds"] + 1.6, get_duration(ffmpeg_exe, REC_DIR / "raw_02_company_dashboard.webm") + 0.35),
     )
     mux_single_module(
         ffmpeg_exe,
@@ -276,7 +339,7 @@ def main():
         AUDIO_DIR / audio_meta["13"]["audio_file"],
         bgm_path,
         part_adm,
-        audio_meta["13"]["duration_seconds"] + 1.6,
+        max(audio_meta["13"]["duration_seconds"] + 1.6, get_duration(ffmpeg_exe, REC_DIR / "raw_13_admin_access_control.webm") + 0.35),
     )
     concat_two_videos(ffmpeg_exe, part_dash, part_adm, PUBLIC_VIDEO_DIR / "admin.mp4")
     part_dash.unlink(missing_ok=True)
