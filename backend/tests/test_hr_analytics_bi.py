@@ -246,22 +246,22 @@ def test_hr_analytics_bi_calculations_permissions_exports_and_isolation(bi_tenan
     assert perf_a.data["data"]["training"]["training_completion"][0]["count"] == 1
 
     # Exports (CSV, XLSX, PDF) + tenant isolation check (Tenant B never sees Alpha BI data)
-    csv_res = client_a.get("/api/v1/company/analytics/export/?section=workforce&format=csv&preset=this_month")
+    csv_res = client_a.get("/api/v1/company/analytics/export/?section=workforce&file_format=csv&preset=this_month")
     assert csv_res.status_code == 200
     assert "Alpha BI Corp" in csv_res.content.decode("utf-8")
     assert "TopSecretDept" not in csv_res.content.decode("utf-8")
 
-    xlsx_res = client_a.get("/api/v1/company/analytics/export/?section=payroll&format=xlsx&preset=this_year")
+    xlsx_res = client_a.get("/api/v1/company/analytics/export/?section=payroll&file_format=xlsx&preset=this_year")
     assert xlsx_res.status_code == 200
     wb = openpyxl.load_workbook(BytesIO(xlsx_res.content))
     assert len(wb.sheetnames) >= 2
 
-    pdf_res = client_a.get("/api/v1/company/analytics/export/?section=overview&format=pdf&preset=this_month")
+    pdf_res = client_a.get("/api/v1/company/analytics/export/?section=overview&file_format=pdf&preset=this_month")
     assert pdf_res.status_code == 200
     assert pdf_res.content.startswith(b"%PDF-")
 
     # HR Admin cannot export Payroll!
-    assert client_hr.get("/api/v1/company/analytics/export/?section=payroll&format=csv").status_code == 403
+    assert client_hr.get("/api/v1/company/analytics/export/?section=payroll&file_format=csv").status_code == 403
 
     # Tenant B isolation
     wf_b = client_b.get("/api/v1/company/analytics/workforce/?preset=this_month")

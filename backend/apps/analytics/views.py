@@ -143,7 +143,7 @@ class AnalyticsExportView(BaseAnalyticsView):
 
     def get(self, request):
         section = (request.query_params.get("section") or "overview").strip().lower()
-        fmt = (request.query_params.get("format") or "csv").strip().lower()
+        fmt = (request.query_params.get("file_format") or request.query_params.get("export_format") or "csv").strip().lower()
         if section not in self.ALLOWED_SECTIONS:
             return Response({"success": False, "error": {"message": f"Invalid export section '{section}'."}}, status=400)
         if fmt not in self.ALLOWED_FORMATS:

@@ -57,7 +57,7 @@ export async function downloadAnalyticsExport(
   format: "csv" | "xlsx" | "pdf",
   filters: AnalyticsFilterState
 ): Promise<void> {
-  const params = buildFilterParams(filters, { section, format });
+  const params = buildFilterParams(filters, { section, file_format: format });
   const res = await api.get("/company/analytics/export/", { params, responseType: "blob" });
   const mime =
     format === "xlsx"
