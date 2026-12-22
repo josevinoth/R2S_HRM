@@ -91,6 +91,16 @@ def test_phase5_recruitment_performance_expenses_analytics_and_support(phase5_te
     )
     assert cand.status_code == 201
     assert cand.data["gender"] == "Female"
+    assert [h["to_stage"] for h in cand.data["stage_history"]] == ["Applied"]
+    assert cand.data["stage_history"][0]["changed_at"]
+
+    sc = client_a.post(
+        f"/api/v1/company/ops/candidates/{cand.data['id']}/move-stage/",
+        {"stage": "Screening", "notes": "Resume shortlisted by HR"},
+        format="json",
+    )
+    assert sc.status_code == 200
+    assert [h["to_stage"] for h in sc.data["data"]["stage_history"]] == ["Applied", "Screening"]
 
     # Employee directory panelists from Tenant A work; foreign Tenant B employee ID is rejected (400)
     with tenant_context(phase5_tenants["tenant_b"].id):
@@ -122,6 +132,10 @@ def test_phase5_recruitment_performance_expenses_analytics_and_support(phase5_te
     )
     assert mv.status_code == 200
     assert mv.data["data"]["stage"] == "Hired"
+    stages_seq = [h["to_stage"] for h in mv.data["data"]["stage_history"]]
+    assert stages_seq == ["Applied", "Screening", "Interview", "Hired"]
+    assert all(bool(h["changed_at"]) for h in mv.data["data"]["stage_history"])
+    assert "Vikram Menon" in mv.data["data"]["stage_history"][2]["notes"]
 
     # 2. Employee + Performance Goal + Expense Claim
     emp_res = client_a.post(

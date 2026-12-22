@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  Clock,
   Copy,
   ExternalLink,
   FileCheck,
@@ -39,6 +40,21 @@ const addDaysIso = (days: number) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
+};
+
+const formatStageDelta = (prevIso?: string, currIso?: string): string => {
+  if (!prevIso || !currIso) return "";
+  const diffMs = new Date(currIso).getTime() - new Date(prevIso).getTime();
+  if (!Number.isFinite(diffMs) || diffMs < 0) return "";
+  const totalMin = Math.floor(diffMs / 60000);
+  if (totalMin < 1) return "< 1m";
+  if (totalMin < 60) return `${totalMin}m`;
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hrs < 24) return mins ? `${hrs}h ${mins}m` : `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  const remHrs = hrs % 24;
+  return remHrs ? `${days}d ${remHrs}h` : `${days}d`;
 };
 
 export const RecruitmentPage: React.FC = () => {
@@ -98,6 +114,7 @@ export const RecruitmentPage: React.FC = () => {
 
   // Offer Rollout Panel State
   const [offerCand, setOfferCand] = useState<any | null>(null);
+  const [expandedTimelineId, setExpandedTimelineId] = useState<number | null>(null);
   const [offerForm, setOfferForm] = useState({
     role_template: "",
     offered_designation: "",
@@ -876,97 +893,184 @@ export const RecruitmentPage: React.FC = () => {
               {filteredCandidates.map((c) => {
                 const off = c.latest_offer;
                 const offerAccepted = off?.status === "Accepted";
+                const history = Array.isArray(c.stage_history) ? c.stage_history : [];
+                const latestEvent = history.length ? history[history.length - 1] : null;
+                const isExpanded = expandedTimelineId === c.id;
                 return (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="small fw-semibold">{c.full_name}</div>
-                      <div className="text-muted" style={{ fontSize: "0.72rem" }}>
-                        {c.email}
-                        {c.phone ? ` · ${c.phone}` : ""}
-                        {c.gender ? ` · ${c.gender}` : ""}
-                        {` · ${c.experience_years} yrs exp`}
-                      </div>
-                    </td>
-                    <td className="small">
-                      <div className="fw-medium">{c.job_code} · {c.job_title}</div>
-                      {c.interview_date && (
+                  <React.Fragment key={c.id}>
+                    <tr>
+                      <td>
+                        <div className="small fw-semibold">{c.full_name}</div>
                         <div className="text-muted" style={{ fontSize: "0.72rem" }}>
-                          {c.interview_mode}: {new Date(c.interview_date).toLocaleString()} {c.interview_panel ? `(${c.interview_panel})` : ""}
+                          {c.email}
+                          {c.phone ? ` · ${c.phone}` : ""}
+                          {c.gender ? ` · ${c.gender}` : ""}
+                          {` · ${c.experience_years} yrs exp`}
                         </div>
-                      )}
-                      {off && (
-                        <div className="mt-1 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: "0.74rem" }}>
-                          <span className={`badge ${off.status === "Accepted" ? "bg-success" : off.status === "Declined" ? "bg-danger" : "bg-info text-dark"}`}>
-                            {off.offer_number} · {off.status}
-                          </span>
-                          <span className="text-muted">
-                            CTC ₹{off.ctc_annual} · DOJ {off.proposed_joining_date}
-                          </span>
-                          {off.acceptance_url && (
-                            <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" title="Copy Offer Acceptance Link" onClick={() => copyLink(off.acceptance_url)}>
-                              <Copy size={12} />
+                      </td>
+                      <td className="small">
+                        <div className="fw-medium">{c.job_code} · {c.job_title}</div>
+                        {c.interview_date && (
+                          <div className="text-muted" style={{ fontSize: "0.72rem" }}>
+                            {c.interview_mode}: {new Date(c.interview_date).toLocaleString()} {c.interview_panel ? `(${c.interview_panel})` : ""}
+                          </div>
+                        )}
+                        {off && (
+                          <div className="mt-1 d-flex flex-wrap align-items-center gap-1" style={{ fontSize: "0.74rem" }}>
+                            <span className={`badge ${off.status === "Accepted" ? "bg-success" : off.status === "Declined" ? "bg-danger" : "bg-info text-dark"}`}>
+                              {off.offer_number} · {off.status}
+                            </span>
+                            <span className="text-muted">
+                              CTC ₹{off.ctc_annual} · DOJ {off.proposed_joining_date}
+                            </span>
+                            {off.acceptance_url && (
+                              <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" title="Copy Offer Acceptance Link" onClick={() => copyLink(off.acceptance_url)}>
+                                <Copy size={12} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td className="small">
+                        {c.resume ? <a href={c.resume} target="_blank" rel="noreferrer" className="text-decoration-none">View</a> : "—"}
+                      </td>
+                      <td>
+                        <StatusBadge status={c.stage} />
+                        <div className="text-muted mt-1" style={{ fontSize: "0.7rem" }}>
+                          {latestEvent?.changed_at
+                            ? new Date(latestEvent.changed_at).toLocaleString()
+                            : c.created_at
+                              ? new Date(c.created_at).toLocaleString()
+                              : ""}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          style={{ fontSize: "0.72rem" }}
+                          onClick={() => setExpandedTimelineId(isExpanded ? null : c.id)}
+                        >
+                          <Clock size={11} />
+                          {isExpanded ? "Hide Timeline" : `Timeline (${history.length || 1})`}
+                        </button>
+                      </td>
+                      <td>
+                        <select className="form-select form-select-sm" style={{ width: 145 }} value={c.stage} onChange={(e) => moveStage(c.id, e.target.value)}>
+                          {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </td>
+                      <td className="text-end">
+                        <div className="btn-group btn-group-sm">
+                          <button
+                            type="button"
+                            className={`btn ${isExpanded ? "btn-secondary" : "btn-outline-secondary"}`}
+                            onClick={() => setExpandedTimelineId(isExpanded ? null : c.id)}
+                            title="View Stage Timestamps & Audit Timeline"
+                          >
+                            <Clock size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline-primary"
+                            onClick={() => {
+                              setInterviewCand(c);
+                              setInterviewForm({
+                                interview_date: "",
+                                interview_mode: c.interview_mode || "Video",
+                                interview_panel_ids: [],
+                                interview_panel_extra: c.interview_panel || "",
+                              });
+                            }}
+                            title="Schedule Interview"
+                          >
+                            <Calendar size={13} />
+                          </button>
+                          {!c.converted_employee && (
+                            <button
+                              type="button"
+                              className="btn btn-outline-info"
+                              onClick={() => openOfferRollout(c)}
+                              title={off ? "Revise / Re-release Offer Letter" : "Release Offer Letter & Compensation"}
+                            >
+                              <FileCheck size={13} className="me-1" /> {off ? "Revise Offer" : "Release Offer"}
+                            </button>
+                          )}
+                          {c.converted_employee ? (
+                            <Link to={`/company/employees/${c.converted_employee}`} className="btn btn-outline-success">
+                              {c.converted_employee_code}
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              className={`btn ${offerAccepted ? "btn-success" : "btn-outline-success"}`}
+                              onClick={() => convertToEmployee(c)}
+                              title={offerAccepted ? "Offer Accepted — Process Onboarding & Apply Compensation" : "Convert to Onboarding Employee"}
+                            >
+                              {offerAccepted ? <CheckCircle2 size={13} className="me-1" /> : <UserCheck size={13} className="me-1" />}
+                              {offerAccepted ? "Process Hire" : "Convert"}
                             </button>
                           )}
                         </div>
-                      )}
-                    </td>
-                    <td className="small">
-                      {c.resume ? <a href={c.resume} target="_blank" rel="noreferrer" className="text-decoration-none">View</a> : "—"}
-                    </td>
-                    <td>
-                      <StatusBadge status={c.stage} />
-                    </td>
-                    <td>
-                      <select className="form-select form-select-sm" style={{ width: 145 }} value={c.stage} onChange={(e) => moveStage(c.id, e.target.value)}>
-                        {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </td>
-                    <td className="text-end">
-                      <div className="btn-group btn-group-sm">
-                        <button
-                          type="button"
-                          className="btn btn-outline-primary"
-                          onClick={() => {
-                            setInterviewCand(c);
-                            setInterviewForm({
-                              interview_date: "",
-                              interview_mode: c.interview_mode || "Video",
-                              interview_panel_ids: [],
-                              interview_panel_extra: c.interview_panel || "",
-                            });
-                          }}
-                          title="Schedule Interview"
-                        >
-                          <Calendar size={13} />
-                        </button>
-                        {!c.converted_employee && (
-                          <button
-                            type="button"
-                            className="btn btn-outline-info"
-                            onClick={() => openOfferRollout(c)}
-                            title={off ? "Revise / Re-release Offer Letter" : "Release Offer Letter & Compensation"}
-                          >
-                            <FileCheck size={13} className="me-1" /> {off ? "Revise Offer" : "Release Offer"}
-                          </button>
-                        )}
-                        {c.converted_employee ? (
-                          <Link to={`/company/employees/${c.converted_employee}`} className="btn btn-outline-success">
-                            {c.converted_employee_code}
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            className={`btn ${offerAccepted ? "btn-success" : "btn-outline-success"}`}
-                            onClick={() => convertToEmployee(c)}
-                            title={offerAccepted ? "Offer Accepted — Process Onboarding & Apply Compensation" : "Convert to Onboarding Employee"}
-                          >
-                            {offerAccepted ? <CheckCircle2 size={13} className="me-1" /> : <UserCheck size={13} className="me-1" />}
-                            {offerAccepted ? "Process Hire" : "Convert"}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={6} className="bg-body-tertiary p-3">
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <span className="small fw-bold d-inline-flex align-items-center gap-1">
+                              <Clock size={14} className="text-primary" />
+                              Recruitment Stage Timeline — {c.full_name}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-xs btn-sm btn-outline-secondary py-0 px-2"
+                              onClick={() => setExpandedTimelineId(null)}
+                            >
+                              Close
+                            </button>
+                          </div>
+                          {history.length === 0 ? (
+                            <div className="small text-muted">
+                              Applied on {c.created_at ? new Date(c.created_at).toLocaleString() : "—"} (no additional stage transitions recorded yet).
+                            </div>
+                          ) : (
+                            <div className="table-responsive">
+                              <table className="table table-sm table-borderless mb-0 align-middle" style={{ fontSize: "0.78rem" }}>
+                                <thead>
+                                  <tr className="border-bottom text-muted">
+                                    <th>Stage</th>
+                                    <th>Transition</th>
+                                    <th>Timestamp</th>
+                                    <th>Duration from Prev</th>
+                                    <th>Updated By</th>
+                                    <th>Notes</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {history.map((h: any, idx: number) => {
+                                    const delta = idx > 0 ? formatStageDelta(history[idx - 1].changed_at, h.changed_at) : "";
+                                    return (
+                                      <tr key={h.id} className="border-bottom">
+                                        <td><StatusBadge status={h.to_stage} /></td>
+                                        <td className="text-muted">
+                                          {h.from_stage ? `${h.from_stage} → ${h.to_stage}` : `Initial: ${h.to_stage}`}
+                                        </td>
+                                        <td className="fw-medium">{new Date(h.changed_at).toLocaleString()}</td>
+                                        <td>
+                                          {delta ? <span className="badge bg-secondary-subtle text-body">+{delta}</span> : "—"}
+                                        </td>
+                                        <td>{h.changed_by_name || "Candidate / System"}</td>
+                                        <td className="text-muted">{h.notes || "—"}</td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 );
               })}
               {filteredCandidates.length === 0 && (

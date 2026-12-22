@@ -56,6 +56,7 @@ from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
     CandidateOffer,
+    CandidateStageHistory,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -334,21 +335,24 @@ def setup_isolated_demo_tenant():
         kabir = Employee.objects.create(
             tenant=tenant, employee_code="EMP-1001", first_name="Kabir", last_name="Mehta",
             email=f"kabir.mehta.{suffix}@northstardemo.example", phone="+91 90000 10102",
-            gender="Male", branch=branch_blr, department=dept_eng, designation=des_lead,
+            gender="Male", date_of_birth=date(1988, 5, 14),
+            branch=branch_blr, department=dept_eng, designation=des_lead,
             employment_status=Employee.EmploymentStatus.ACTIVE, employment_type=Employee.EmploymentType.FULL_TIME,
             date_of_joining=date(2024, 6, 10),
         )
         divya = Employee.objects.create(
             tenant=tenant, user=ess_user, employee_code="EMP-1002", first_name="Divya", last_name="Menon",
             email=ess_email, phone="+91 90000 10104",
-            gender="Female", branch=branch_blr, department=dept_des, designation=des_des, reporting_manager=kabir,
+            gender="Female", date_of_birth=date(1994, 9, 22),
+            branch=branch_blr, department=dept_des, designation=des_des, reporting_manager=kabir,
             employment_status=Employee.EmploymentStatus.ACTIVE, employment_type=Employee.EmploymentType.FULL_TIME,
             date_of_joining=date(2025, 2, 1),
         )
         vikram = Employee.objects.create(
             tenant=tenant, employee_code="EMP-1003", first_name="Vikram", last_name="Rao",
             email=f"vikram.rao.{suffix}@northstardemo.example", phone="+91 90000 10105",
-            gender="Male", branch=branch_mum, department=dept_fin, designation=des_sr, reporting_manager=kabir,
+            gender="Male", date_of_birth=date(1991, 11, 3),
+            branch=branch_mum, department=dept_fin, designation=des_sr, reporting_manager=kabir,
             employment_status=Employee.EmploymentStatus.ACTIVE, employment_type=Employee.EmploymentType.FULL_TIME,
             date_of_joining=date(2025, 8, 15),
         )
@@ -367,12 +371,20 @@ def setup_isolated_demo_tenant():
             description="Design and build multi-tenant Django REST APIs and responsive React TypeScript interfaces.",
             posted_by=admin_user,
         )
-        CandidateApplication.objects.create(
+        cand_meera = CandidateApplication.objects.create(
             tenant=tenant, job_posting=job, full_name="Meera Krishnan",
             email=f"meera.k.{suffix}@candidate.example", phone="+91 90000 10108",
             gender="Female", experience_years=Decimal("4.5"), stage=CandidateApplication.Stage.INTERVIEW,
             interview_date=dj_tz.make_aware(datetime(2026, 12, 23, 11, 0)), interview_mode="Video",
             interview_panel=f"{kabir.full_name} ({kabir.employee_code})",
+        )
+        CandidateStageHistory.objects.create(
+            tenant=tenant, candidate=cand_meera, from_stage="", to_stage="Applied",
+            changed_at=dj_tz.now() - timedelta(days=3), notes="Application submitted",
+        )
+        CandidateStageHistory.objects.create(
+            tenant=tenant, candidate=cand_meera, from_stage="Applied", to_stage="Interview",
+            changed_at=dj_tz.now() - timedelta(days=1), changed_by=admin_user, notes="Video interview scheduled",
         )
 
         # Attendance & Shifts
@@ -385,6 +397,10 @@ def setup_isolated_demo_tenant():
             AttendanceLog.objects.create(
                 tenant=tenant, employee=emp, attendance_date=date.today() - timedelta(days=1),
                 shift=shift, status=AttendanceLog.Status.PRESENT, work_hours=Decimal("8.50"), source=AttendanceLog.Source.WEB,
+            )
+            AttendanceLog.objects.create(
+                tenant=tenant, employee=emp, attendance_date=date.today(),
+                shift=shift, status=AttendanceLog.Status.PRESENT, work_hours=Decimal("8.00"), source=AttendanceLog.Source.WEB,
             )
         Holiday.objects.create(tenant=tenant, name="Republic Day", date=date(2026, 1, 26), holiday_type=Holiday.HolidayType.NATIONAL)
         Holiday.objects.create(tenant=tenant, name="Independence Day", date=date(2026, 8, 15), holiday_type=Holiday.HolidayType.NATIONAL)
@@ -542,6 +558,7 @@ def cleanup_demo_tenant(tenant_id: int, emails: list[str]):
         AppraisalCycle.unscoped_objects.filter(tenant_id=tenant_id).delete()
         CandidateOffer.unscoped_objects.filter(tenant_id=tenant_id).delete()
         RoleCompensationTemplate.unscoped_objects.filter(tenant_id=tenant_id).delete()
+        CandidateStageHistory.unscoped_objects.filter(tenant_id=tenant_id).delete()
         CandidateApplication.unscoped_objects.filter(tenant_id=tenant_id).delete()
         JobPosting.unscoped_objects.filter(tenant_id=tenant_id).delete()
         PayrollRun.unscoped_objects.filter(tenant_id=tenant_id).delete()
@@ -710,11 +727,13 @@ def main():
                 pg.fill('input[type="password"]', demo["admin_pwd"])
                 pg.click('button[type="submit"]')
                 pg.wait_for_url("**/company/dashboard", timeout=15000)
-                pg.wait_for_timeout(1800)
-                highlight(pg, ".r2s-stat-card")
                 pg.wait_for_timeout(2000)
-                pg.evaluate("window.scrollBy({top: 220, behavior: 'smooth'})")
-                pg.wait_for_timeout(1800)
+                highlight(pg, ".r2s-stat-card")
+                pg.wait_for_timeout(2200)
+                pg.evaluate("window.scrollBy({top: 260, behavior: 'smooth'})")
+                pg.wait_for_timeout(2000)
+                pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                pg.wait_for_timeout(1200)
 
             def act_03(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/dashboard", wait_until="networkidle")
@@ -938,11 +957,61 @@ def main():
                 pg.wait_for_timeout(1300)
 
             def act_12(pg, ctx):
-                pg.goto(f"{FRONTEND_URL}/company/reports", wait_until="networkidle")
+                pg.goto(f"{FRONTEND_URL}/company/dashboard", wait_until="networkidle")
                 set_caption(pg, scenes[11]["caption_title"], scenes[11]["caption_text"], True)
+                pg.wait_for_timeout(3200)
+                # Demonstrate Global Filter Bar (switch preset -> This Year & Apply)
+                preset_sel = pg.locator("select.form-select-sm").first
+                if preset_sel.count() > 0:
+                    preset_sel.select_option("this_year")
+                    pg.wait_for_timeout(800)
+                    pg.get_by_role("button", name="Apply Filters").click()
+                    pg.wait_for_timeout(2400)
+                highlight(pg, ".r2s-stat-card")
+                pg.wait_for_timeout(3000)
+
+                # Workforce tab (~14s)
+                pg.get_by_role("button", name="Workforce").click()
+                pg.wait_for_timeout(4500)
+                pg.evaluate("window.scrollBy({top: 380, behavior: 'smooth'})")
+                pg.wait_for_timeout(4200)
+                pg.evaluate("window.scrollBy({top: 360, behavior: 'smooth'})")
+                pg.wait_for_timeout(3500)
+                pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                pg.wait_for_timeout(1200)
+
+                # Attendance & Leave tabs (~12s)
+                pg.get_by_role("button", name="Attendance").click()
+                pg.wait_for_timeout(3400)
+                pg.evaluate("window.scrollBy({top: 300, behavior: 'smooth'})")
                 pg.wait_for_timeout(2400)
-                pg.evaluate("window.scrollBy({top: 260, behavior: 'smooth'})")
-                pg.wait_for_timeout(2000)
+                pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                pg.wait_for_timeout(600)
+
+                pg.get_by_role("button", name="Leave").click()
+                pg.wait_for_timeout(3400)
+                pg.evaluate("window.scrollBy({top: 300, behavior: 'smooth'})")
+                pg.wait_for_timeout(2400)
+                pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                pg.wait_for_timeout(600)
+
+                # Payroll tab (~12s)
+                pg.get_by_role("button", name="Payroll").click()
+                pg.wait_for_timeout(4500)
+                pg.evaluate("window.scrollBy({top: 320, behavior: 'smooth'})")
+                pg.wait_for_timeout(4500)
+                pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                pg.wait_for_timeout(1000)
+
+                # Recruitment, Performance & Exports (~14s)
+                pg.get_by_role("button", name="Recruitment").click()
+                pg.wait_for_timeout(4200)
+                pg.get_by_role("button", name="Performance & Training").click()
+                pg.wait_for_timeout(4200)
+                pg.get_by_role("button", name="Overview").click()
+                pg.wait_for_timeout(1800)
+                highlight(pg, 'button:has-text("PDF")')
+                pg.wait_for_timeout(2200)
 
             def act_13(pg, ctx):
                 pg.goto(f"{FRONTEND_URL}/company/roles", wait_until="networkidle")
@@ -985,6 +1054,27 @@ def main():
                 "13": act_13, "14": act_14,
             }
 
+            selected_arg = None
+            for i, arg in enumerate(sys.argv[1:]):
+                if arg == "--scenes" and i + 2 < len(sys.argv):
+                    selected_arg = {x.strip().zfill(2) for x in sys.argv[i + 2].split(",") if x.strip()}
+                elif arg.startswith("--scenes="):
+                    selected_arg = {x.strip().zfill(2) for x in arg.split("=", 1)[1].split(",") if x.strip()}
+
+            # Ensure admin auth storage_state exists if needed for scenes >= 03
+            if selected_arg and "02" not in selected_arg and any(s in selected_arg for s in ("03","04","05","06","07","08","10","11","12","13")):
+                b_tmp = p.chromium.launch(channel="msedge", headless=True)
+                c_tmp = b_tmp.new_context(viewport={"width": 1920, "height": 1080})
+                pg_tmp = c_tmp.new_page()
+                pg_tmp.goto(f"{FRONTEND_URL}/login", wait_until="networkidle")
+                pg_tmp.fill('input[type="email"]', demo["admin_email"])
+                pg_tmp.fill('input[type="password"]', demo["admin_pwd"])
+                pg_tmp.click('button[type="submit"]')
+                pg_tmp.wait_for_url("**/company/dashboard", timeout=15000)
+                admin_state = c_tmp.storage_state()
+                c_tmp.close()
+                b_tmp.close()
+
             for sc in scenes:
                 sid = sc["id"]
                 a_meta = audio_by_id[sid]
@@ -1000,12 +1090,33 @@ def main():
                 if sid in ("03", "04", "05", "06", "07", "08", "10", "11", "12", "13"):
                     use_state = admin_state
 
-                print(f"[CAPTURE] Scene {sid}: {sc['module']} (target {scene_dur:.1f}s)...")
-                norm_mp4, actual_dur, captured_state = record_scene_video(
-                    p, sc, scene_dur, scene_actions[sid], shot_path, rec_path, ffmpeg_exe, storage_state=use_state
-                )
-                if sid == "02" and captured_state:
-                    admin_state = captured_state
+                if selected_arg and sid not in selected_arg and rec_path.exists():
+                    norm_mp4 = REC_DIR / f"norm_{sid}.mp4"
+                    raw_dur = get_duration(ffmpeg_exe, rec_path)
+                    actual_dur = max(scene_dur, raw_dur + 0.35)
+                    extra_pad = max(0.0, actual_dur - raw_dur)
+                    vf = "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30"
+                    if extra_pad > 0.05:
+                        vf += f",tpad=stop_mode=clone:stop_duration={extra_pad:.3f}"
+                    subprocess.run(
+                        [
+                            ffmpeg_exe, "-y", "-i", str(rec_path),
+                            "-vf", vf,
+                            "-t", f"{actual_dur:.3f}",
+                            "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
+                            str(norm_mp4),
+                        ],
+                        capture_output=True,
+                        check=True,
+                    )
+                    print(f"[REUSE] Scene {sid}: {sc['module']} ({actual_dur:.1f}s)")
+                else:
+                    print(f"[CAPTURE] Scene {sid}: {sc['module']} (target {scene_dur:.1f}s)...")
+                    norm_mp4, actual_dur, captured_state = record_scene_video(
+                        p, sc, scene_dur, scene_actions[sid], shot_path, rec_path, ffmpeg_exe, storage_state=use_state
+                    )
+                    if sid == "02" and captured_state:
+                        admin_state = captured_state
 
                 norm_segments.append(norm_mp4)
                 audio_offsets.append(

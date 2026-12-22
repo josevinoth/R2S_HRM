@@ -2,7 +2,7 @@
 
 - **Configurable Brand:** `R2S` (spoken as `R two S`)
 - **Voice Profile:** British-International English Female (`en-GB-SoniaNeural`)
-- **Total Spoken Words:** 1123 words (~9.2 minutes at ~122 WPM)
+- **Total Spoken Words:** 1196 words (~9.8 minutes at ~122 WPM)
 
 ---
 
@@ -15,12 +15,12 @@
 
 ---
 
-## Scene 02: A. Company Dashboard
+## Scene 02: A. Dashboard & Reports
 - **Screen / Route:** `/company/dashboard`
-- **Overlay Caption:** **Company Dashboard** — Real-time active users, registered employee capacity, branches, subscription status & activity audit logs
-- **Word Count:** 81 words (~40s)
+- **Overlay Caption:** **Dashboard & Reports — Executive Overview** — 8 live KPIs, global date & department filters, light/dark themes & Business Intelligence
+- **Word Count:** 80 words (~39s)
 
-> After signing in, company administrators land directly on the R two S Workspace Dashboard. This central overview gives business owners and H R managers instant visibility into active system users, registered employees against plan capacity, active company branches, and current subscription details. Just below, the Recent Company Activity feed tracks key logins and operational changes in real time. Users can also switch comfortably between light and dark display themes from the top bar. Now let us set up the organisation structure.
+> After signing in, company leaders land directly on the R two S Dashboard and Reports workspace. Instead of static numbers, eight executive key performance indicators pull live from PostgreSQL, covering active employees, daily attendance, leave coverage, new joiners, attrition rate, and monthly gross payroll. A global filter bar lets managers slice data by period, department, branch, and employment type, while users can switch between light and dark themes from the top bar. Now let us set up the organisation structure.
 
 ---
 
@@ -105,12 +105,12 @@
 
 ---
 
-## Scene 12: J. Reports & Analytics
-- **Screen / Route:** `/company/reports`
-- **Overlay Caption:** **Reports & Workforce Analytics** — Department headcount bar chart, monthly gross vs net payroll trend, expenses & hiring funnel
-- **Word Count:** 62 words (~30s)
+## Scene 12: J. Dashboard & HR Analytics (BI)
+- **Screen / Route:** `/company/dashboard`
+- **Overlay Caption:** **HR Analytics & Business Intelligence** — 7 BI tabs, global filters, directory drill-downs, INR payroll charts & CSV/Excel/PDF exports
+- **Word Count:** 136 words (~67s)
 
-> The Reports and Analytics module turns operational H R records into visual executive insights. Interactive charts highlight department-wise employee headcount and monthly gross versus net payroll trends directly from the database. Leadership teams can also review expense spending by category and inspect the live recruitment funnel across hiring stages, supporting faster, data-backed workforce planning. Finally, let us examine Administration and Access Control.
+> All executive reporting now lives directly inside Dashboard and Reports as a seven-section Business Intelligence suite. Using the global filter toolbar, leaders can filter metrics by date range, department, branch, or employment type in their company timezone. On the Workforce tab, vertical and horizontal charts break down headcount by department, gender, employment type, tenure, and age, with click-through drill-down into the employee directory. Attendance and Leave tabs measure scheduled working days excluding holidays and weekly offs, alongside leave utilisation and balances. Payroll Analytics presents finalised Indian Rupee gross versus net pay and statutory P F, E S I, Professional Tax, and T D S deductions, protected by role permissions. Recruitment, Performance, and Training tabs complete the picture, with one-click C S V, Excel, and P D F exports. Finally, let us examine Administration and Access Control.
 
 ---
 
