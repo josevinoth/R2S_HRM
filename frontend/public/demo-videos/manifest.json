@@ -1,22 +1,13 @@
 {
   "videos": [
     {
-      "module_code": "ONBOARDING_TOUR",
-      "title": "Company Registration, Plans & Account Login",
-      "subtitle": "Starter/Growth/Enterprise Plans, 14-Day Trial Registration & Workspace Login",
-      "status": "ready",
-      "video_url": "/demo-videos/company-onboarding-login.mp4",
-      "duration_seconds": 158.7,
-      "updated_at": "2026-12-21T15:32:36.760861+00:00"
-    },
-    {
       "module_code": "CORE_HR",
       "title": "Core HR & Employee Directory",
       "subtitle": "Organisation Setup, Auto-Codes, Org Chart, Employee Master & Onboarding",
       "status": "ready",
       "video_url": "/demo-videos/core-hr.mp4",
       "duration_seconds": 92.6,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "ATTENDANCE",
@@ -25,7 +16,7 @@
       "status": "ready",
       "video_url": "/demo-videos/attendance.mp4",
       "duration_seconds": 47.0,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "LEAVE",
@@ -34,7 +25,7 @@
       "status": "ready",
       "video_url": "/demo-videos/leave.mp4",
       "duration_seconds": 44.8,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "PAYROLL",
@@ -43,7 +34,7 @@
       "status": "ready",
       "video_url": "/demo-videos/payroll.mp4",
       "duration_seconds": 52.8,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "RECRUITMENT",
@@ -52,7 +43,7 @@
       "status": "ready",
       "video_url": "/demo-videos/recruitment.mp4",
       "duration_seconds": 56.8,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "ESS",
@@ -61,7 +52,7 @@
       "status": "ready",
       "video_url": "/demo-videos/ess.mp4",
       "duration_seconds": 43.9,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "PERFORMANCE",
@@ -70,7 +61,7 @@
       "status": "ready",
       "video_url": "/demo-videos/performance.mp4",
       "duration_seconds": 39.4,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "EXPENSES",
@@ -79,7 +70,7 @@
       "status": "ready",
       "video_url": "/demo-videos/expenses.mp4",
       "duration_seconds": 31.9,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "ASSETS",
@@ -88,7 +79,7 @@
       "status": "ready",
       "video_url": "/demo-videos/assets.mp4",
       "duration_seconds": 28.8,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "OFFBOARDING",
@@ -97,7 +88,7 @@
       "status": "ready",
       "video_url": "/demo-videos/offboarding.mp4",
       "duration_seconds": 28.4,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "LEARNING",
@@ -106,16 +97,16 @@
       "status": "ready",
       "video_url": "/demo-videos/learning.mp4",
       "duration_seconds": 28.7,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "REPORTS",
-      "title": "HR Analytics & Reports",
-      "subtitle": "Department Headcount Chart, Monthly Payroll Trend & Hiring Funnel",
+      "title": "Dashboard & HR Analytics (BI)",
+      "subtitle": "7 BI Tabs: Live KPIs, Workforce, Attendance, Leave, INR Payroll, Recruitment & Exports",
       "status": "ready",
       "video_url": "/demo-videos/reports.mp4",
-      "duration_seconds": 35.2,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "duration_seconds": 71.5,
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "ADMIN",
@@ -123,8 +114,8 @@
       "subtitle": "Company Dashboard, User Accounts, Granular Roles & Multi-Level Workflows",
       "status": "ready",
       "video_url": "/demo-videos/admin.mp4",
-      "duration_seconds": 81.9,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "duration_seconds": 82.3,
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     },
     {
       "module_code": "FULL_TOUR",
@@ -132,8 +123,8 @@
       "subtitle": "Full end-to-end 1920x1080 product demonstration across all modules",
       "status": "ready",
       "video_url": "/demo-videos/full-product-tour.mp4",
-      "duration_seconds": 610.4,
-      "updated_at": "2026-12-21T15:12:34.757596+00:00"
+      "duration_seconds": 647.2,
+      "updated_at": "2026-12-22T03:30:33.711946+00:00"
     }
   ]
 }

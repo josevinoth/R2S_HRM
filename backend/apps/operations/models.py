@@ -1,6 +1,7 @@
 from decimal import Decimal
 import uuid
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import SalaryRecord, TenantScopedModel
 
@@ -191,6 +192,32 @@ class CandidateOffer(TenantScopedModel):
             + self.special_allowance_monthly
             + self.other_allowances_monthly
         )
+
+
+class CandidateStageHistory(TenantScopedModel):
+    """
+    Chronological audit trail of every recruitment stage transition and milestone
+    timestamp (Application, Screening, Interview, Offer Released/Accepted, Hired, etc.).
+    """
+
+    candidate = models.ForeignKey(
+        CandidateApplication, on_delete=models.CASCADE, related_name="stage_history"
+    )
+    from_stage = models.CharField(max_length=30, blank=True, default="")
+    to_stage = models.CharField(max_length=30, choices=CandidateApplication.Stage.choices)
+    changed_at = models.DateTimeField(default=timezone.now, db_index=True)
+    changed_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidate_stage_changes",
+    )
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "ops_candidate_stage_history"
+        ordering = ["changed_at", "id"]
 
 
 class AppraisalCycle(TenantScopedModel):

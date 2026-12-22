@@ -37,15 +37,14 @@ def get_scenes():
         {
             "id": "02",
             "slug": "company_dashboard",
-            "module": "A. Company Dashboard",
+            "module": "A. Dashboard & Reports",
             "route": "/company/dashboard",
-            "caption_title": "Company Dashboard",
-            "caption_text": "Real-time active users, registered employee capacity, branches, subscription status & activity audit logs",
+            "caption_title": "Dashboard & Reports — Executive Overview",
+            "caption_text": "8 live KPIs, global date & department filters, light/dark themes & Business Intelligence",
             "narration": (
-                f"After signing in, company administrators land directly on the {bs} Workspace Dashboard. "
-                "This central overview gives business owners and H R managers instant visibility into active system users, registered employees against plan capacity, active company branches, and current subscription details. "
-                "Just below, the Recent Company Activity feed tracks key logins and operational changes in real time. "
-                "Users can also switch comfortably between light and dark display themes from the top bar. "
+                f"After signing in, company leaders land directly on the {bs} Dashboard and Reports workspace. "
+                "Instead of static numbers, eight executive key performance indicators pull live from PostgreSQL, covering active employees, daily attendance, leave coverage, new joiners, attrition rate, and monthly gross payroll. "
+                "A global filter bar lets managers slice data by period, department, branch, and employment type, while users can switch between light and dark themes from the top bar. "
                 "Now let us set up the organisation structure."
             ),
         },
@@ -189,14 +188,17 @@ def get_scenes():
         {
             "id": "12",
             "slug": "reports_analytics",
-            "module": "J. Reports & Analytics",
-            "route": "/company/reports",
-            "caption_title": "Reports & Workforce Analytics",
-            "caption_text": "Department headcount bar chart, monthly gross vs net payroll trend, expenses & hiring funnel",
+            "module": "J. Dashboard & HR Analytics (BI)",
+            "route": "/company/dashboard",
+            "caption_title": "HR Analytics & Business Intelligence",
+            "caption_text": "7 BI tabs, global filters, directory drill-downs, INR payroll charts & CSV/Excel/PDF exports",
             "narration": (
-                "The Reports and Analytics module turns operational H R records into visual executive insights. "
-                "Interactive charts highlight department-wise employee headcount and monthly gross versus net payroll trends directly from the database. "
-                "Leadership teams can also review expense spending by category and inspect the live recruitment funnel across hiring stages, supporting faster, data-backed workforce planning. "
+                "All executive reporting now lives directly inside Dashboard and Reports as a seven-section Business Intelligence suite. "
+                "Using the global filter toolbar, leaders can filter metrics by date range, department, branch, or employment type in their company timezone. "
+                "On the Workforce tab, vertical and horizontal charts break down headcount by department, gender, employment type, tenure, and age, with click-through drill-down into the employee directory. "
+                "Attendance and Leave tabs measure scheduled working days excluding holidays and weekly offs, alongside leave utilisation and balances. "
+                "Payroll Analytics presents finalised Indian Rupee gross versus net pay and statutory P F, E S I, Professional Tax, and T D S deductions, protected by role permissions. "
+                "Recruitment, Performance, and Training tabs complete the picture, with one-click C S V, Excel, and P D F exports. "
                 "Finally, let us examine Administration and Access Control."
             ),
         },

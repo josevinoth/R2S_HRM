@@ -25,7 +25,6 @@ import {
   Wallet,
   Briefcase,
   Target,
-  BarChart3,
   Sun,
   Moon,
   Laptop,
@@ -107,7 +106,7 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     {
       title: "Workspace",
       items: [
-        { label: "Dashboard", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
+        { label: "Dashboard & Reports", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
       ],
     },
     {
@@ -194,13 +193,6 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
       moduleCode: "LEARNING",
       items: [
         { label: "Training & Certs", to: "/company/training", icon: <GraduationCap size={18} /> },
-      ],
-    },
-    {
-      title: "Reports",
-      moduleCode: "REPORTS",
-      items: [
-        { label: "HR Analytics", to: "/company/reports", icon: <BarChart3 size={18} /> },
       ],
     },
     {

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Building2, CreditCard, MapPin, Users } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
-import { StatusBadge } from "../../components/StatusBadge";
+import { HRReportsPage } from "./HRReportsPage";
 
-export const CompanyDashboardPage: React.FC = () => {
+const BasicCompanyOverview: React.FC = () => {
   const [data, setData] = useState<any>(null);
 
   useEffect(() => {
@@ -74,4 +75,12 @@ export const CompanyDashboardPage: React.FC = () => {
       </div>
     </div>
   );
+};
+
+export const CompanyDashboardPage: React.FC = () => {
+  const { hasModule } = useAuth();
+  if (hasModule("REPORTS")) {
+    return <HRReportsPage />;
+  }
+  return <BasicCompanyOverview />;
 };

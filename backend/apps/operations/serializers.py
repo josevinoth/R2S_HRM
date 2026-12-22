@@ -4,6 +4,7 @@ from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
     CandidateOffer,
+    CandidateStageHistory,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -69,6 +70,22 @@ class CandidateOfferSerializer(serializers.ModelSerializer):
         return f"{settings.FRONTEND_URL}/offer-acceptance?token={obj.offer_token}"
 
 
+class CandidateStageHistorySerializer(serializers.ModelSerializer):
+    changed_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CandidateStageHistory
+        fields = [
+            "id", "from_stage", "to_stage", "changed_at",
+            "changed_by", "changed_by_name", "notes",
+        ]
+
+    def get_changed_by_name(self, obj):
+        if obj.changed_by:
+            return obj.changed_by.full_name or obj.changed_by.email
+        return "Candidate / System"
+
+
 class CandidateApplicationSerializer(serializers.ModelSerializer):
     job_code = serializers.CharField(source="job_posting.code", read_only=True)
     job_title = serializers.CharField(source="job_posting.title", read_only=True)
@@ -78,6 +95,7 @@ class CandidateApplicationSerializer(serializers.ModelSerializer):
     job_employment_type = serializers.CharField(source="job_posting.employment_type", read_only=True, default="Full-Time")
     converted_employee_code = serializers.CharField(source="converted_employee.employee_code", read_only=True, default=None)
     latest_offer = serializers.SerializerMethodField()
+    stage_history = CandidateStageHistorySerializer(many=True, read_only=True)
 
     class Meta:
         model = CandidateApplication
@@ -88,7 +106,7 @@ class CandidateApplicationSerializer(serializers.ModelSerializer):
             "experience_years", "current_ctc", "expected_ctc", "stage",
             "interview_date", "interview_panel", "interview_mode", "interview_feedback",
             "resume", "converted_employee", "converted_employee_code",
-            "latest_offer", "rating", "notes", "created_at",
+            "latest_offer", "stage_history", "rating", "notes", "created_at",
         ]
         read_only_fields = ["id", "converted_employee", "converted_employee_code", "created_at"]
 

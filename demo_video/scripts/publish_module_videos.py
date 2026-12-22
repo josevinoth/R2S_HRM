@@ -355,7 +355,8 @@ def main():
     build_from_scene("12", "reports_analytics", "reports")
 
     # 3. Record dedicated standalone videos for Expenses, Assets, Offboarding & Learning
-    record_extra_modules(ffmpeg_exe, bgm_path)
+    if "--skip-extra" not in sys.argv:
+        record_extra_modules(ffmpeg_exe, bgm_path)
 
     # 4. Write updated manifest.json for Help & Learning -> Module Demo Videos
     now_iso = datetime.now(dt_timezone.utc).isoformat()
@@ -371,7 +372,7 @@ def main():
         ("ASSETS", "Assets & IT Allocation", "IT Asset Inventory, Employee Assignment & Clearance Lifecycle", "assets.mp4"),
         ("OFFBOARDING", "Offboarding & F&F Settlement", "Exit Workflow, Mandatory Asset Clearance Gate, Gratuity & F&F Settlement", "offboarding.mp4"),
         ("LEARNING", "Learning & Certifications (LMS)", "Mandatory Training Courses, Progress Tracking & Automated Certificates", "learning.mp4"),
-        ("REPORTS", "HR Analytics & Reports", "Department Headcount Chart, Monthly Payroll Trend & Hiring Funnel", "reports.mp4"),
+        ("REPORTS", "Dashboard & HR Analytics (BI)", "7 BI Tabs: Live KPIs, Workforce, Attendance, Leave, INR Payroll, Recruitment & Exports", "reports.mp4"),
         ("ADMIN", "Company Admin, RBAC & Workflows", "Company Dashboard, User Accounts, Granular Roles & Multi-Level Workflows", "admin.mp4"),
         ("FULL_TOUR", f"Complete {BRAND_NAME} HR Walkthrough (Full Launch Video)", "Full end-to-end 1920x1080 product demonstration across all modules", "full-product-tour.mp4"),
     ]

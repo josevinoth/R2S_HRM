@@ -18,6 +18,7 @@ from apps.operations.models import (
     AppraisalCycle,
     CandidateApplication,
     CandidateOffer,
+    CandidateStageHistory,
     EmployeeGoal,
     ExpenseClaim,
     JobPosting,
@@ -95,6 +96,27 @@ class JobPostingViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         )
 
 
+def _record_candidate_stage(
+    cand: CandidateApplication,
+    to_stage: str,
+    from_stage: str = "",
+    user=None,
+    notes: str = "",
+    changed_at=None,
+):
+    CandidateStageHistory.objects.create(
+        tenant=cand.tenant,
+        candidate=cand,
+        from_stage=from_stage or "",
+        to_stage=to_stage,
+        changed_by=user if (user and getattr(user, "is_authenticated", False)) else None,
+        notes=(notes or "")[:1000],
+        changed_at=changed_at or timezone.now(),
+    )
+    if hasattr(cand, "_prefetched_objects_cache"):
+        cand._prefetched_objects_cache.pop("stage_history", None)
+
+
 class CandidateApplicationViewSet(viewsets.ModelViewSet):
     serializer_class = CandidateApplicationSerializer
     permission_classes = [HasTenantPermission]
@@ -107,10 +129,30 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return CandidateApplication.objects.filter(tenant=self.request.tenant).select_related(
             "job_posting", "job_posting__department", "job_posting__designation", "converted_employee"
-        ).prefetch_related("offers")
+        ).prefetch_related("offers", "stage_history", "stage_history__changed_by")
 
     def perform_create(self, serializer):
-        serializer.save(tenant=self.request.tenant)
+        cand = serializer.save(tenant=self.request.tenant)
+        _record_candidate_stage(
+            cand,
+            to_stage=cand.stage,
+            from_stage="",
+            user=self.request.user,
+            notes="Application submitted",
+            changed_at=cand.created_at,
+        )
+
+    def perform_update(self, serializer):
+        prev_stage = serializer.instance.stage
+        cand = serializer.save()
+        if cand.stage != prev_stage:
+            _record_candidate_stage(
+                cand,
+                to_stage=cand.stage,
+                from_stage=prev_stage,
+                user=self.request.user,
+                notes=cand.notes or "",
+            )
 
     @action(detail=True, methods=["post"], url_path="move-stage")
     def move_stage(self, request, pk=None):
@@ -118,12 +160,21 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         new_stage = request.data.get("stage")
         if new_stage not in dict(CandidateApplication.Stage.choices):
             return Response({"success": False, "error": {"message": "Invalid candidate stage."}}, status=400)
+        prev_stage = cand.stage
         cand.stage = new_stage
         if "notes" in request.data:
             cand.notes = request.data["notes"]
         if "rating" in request.data:
             cand.rating = request.data["rating"]
         cand.save()
+        if new_stage != prev_stage or request.data.get("notes"):
+            _record_candidate_stage(
+                cand,
+                to_stage=new_stage,
+                from_stage=prev_stage,
+                user=request.user,
+                notes=request.data.get("notes") or "",
+            )
         if new_stage == CandidateApplication.Stage.OFFER_WITHDRAWN:
             cand.offers.filter(status=CandidateOffer.Status.RELEASED).update(status=CandidateOffer.Status.WITHDRAWN)
         elif new_stage == CandidateApplication.Stage.OFFER_REJECTED:
@@ -183,9 +234,18 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
         cand.interview_mode = request.data.get("interview_mode", cand.interview_mode or "Video")
         if "interview_feedback" in request.data:
             cand.interview_feedback = request.data["interview_feedback"]
+        prev_stage = cand.stage
         if cand.stage in (CandidateApplication.Stage.APPLIED, CandidateApplication.Stage.SCREENING):
             cand.stage = CandidateApplication.Stage.INTERVIEW
         cand.save()
+        _record_candidate_stage(
+            cand,
+            to_stage=cand.stage,
+            from_stage=prev_stage,
+            user=request.user,
+            notes=f"{cand.interview_mode} interview scheduled for {cand.interview_date}"
+            + (f" · Panel: {cand.interview_panel}" if cand.interview_panel else ""),
+        )
         AuditService.log(
             action="CANDIDATE_INTERVIEW_SCHEDULED",
             module="Recruitment",
@@ -329,8 +389,16 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
             offer.offer_number = offer_num
             offer.save(update_fields=["offer_number", "updated_at"])
 
+            prev_stage = cand.stage
             cand.stage = CandidateApplication.Stage.OFFERED
             cand.save(update_fields=["stage", "updated_at"])
+            _record_candidate_stage(
+                cand,
+                to_stage=cand.stage,
+                from_stage=prev_stage,
+                user=request.user,
+                notes=f"Offer {offer.offer_number} released (CTC ₹{ctc_annual})",
+            )
 
         accept_url = NotificationService.send_candidate_offer(
             offer=offer,
@@ -442,9 +510,17 @@ class CandidateApplicationViewSet(viewsets.ModelViewSet):
                     active_offer.save(update_fields=["hr_processed", "updated_at"])
                     comp_created = True
 
+                prev_stage = cand.stage
                 cand.converted_employee = emp
                 cand.stage = CandidateApplication.Stage.HIRED
                 cand.save(update_fields=["converted_employee", "stage", "updated_at"])
+                _record_candidate_stage(
+                    cand,
+                    to_stage=cand.stage,
+                    from_stage=prev_stage,
+                    user=request.user,
+                    notes=f"Converted to employee {emp.employee_code}",
+                )
         except DjangoValidationError as exc:
             msg = exc.messages[0] if hasattr(exc, "messages") and exc.messages else str(exc)
             return Response({"success": False, "error": {"message": msg}}, status=400)
@@ -493,8 +569,16 @@ class CandidateOfferViewSet(viewsets.ReadOnlyModelViewSet):
             )
         offer.status = CandidateOffer.Status.WITHDRAWN
         offer.save(update_fields=["status", "updated_at"])
+        prev_stage = offer.candidate.stage
         offer.candidate.stage = CandidateApplication.Stage.OFFER_WITHDRAWN
         offer.candidate.save(update_fields=["stage", "updated_at"])
+        _record_candidate_stage(
+            offer.candidate,
+            to_stage=offer.candidate.stage,
+            from_stage=prev_stage,
+            user=request.user,
+            notes=f"Offer {offer.offer_number} withdrawn",
+        )
         AuditService.log(
             action="OFFER_WITHDRAWN",
             module="Recruitment",
@@ -648,12 +732,21 @@ class PublicOfferRespondView(APIView):
             offer.save()
 
             cand = offer.candidate
+            prev_stage = cand.stage
             cand.stage = (
                 CandidateApplication.Stage.OFFER_ACCEPTED
                 if decision == CandidateOffer.Status.ACCEPTED
                 else CandidateApplication.Stage.OFFER_REJECTED
             )
             cand.save(update_fields=["stage", "updated_at"])
+            _record_candidate_stage(
+                cand,
+                to_stage=cand.stage,
+                from_stage=prev_stage,
+                user=None,
+                notes=f"Candidate {decision.lower()} offer {offer.offer_number}"
+                + (f" · Signed: {signature_name}" if signature_name else ""),
+            )
 
             NotificationService.notify_hr_offer_response(offer=offer, candidate=cand, decision=decision)
             AuditService.log(
