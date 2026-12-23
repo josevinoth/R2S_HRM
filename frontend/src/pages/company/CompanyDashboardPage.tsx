@@ -4,6 +4,7 @@ import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatCard } from "../../components/StatCard";
 import { HRReportsPage } from "./HRReportsPage";
+import { EssDashboardPage } from "./EssDashboardPage";
 
 const BasicCompanyOverview: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -77,8 +78,24 @@ const BasicCompanyOverview: React.FC = () => {
   );
 };
 
+const PRIVILEGED_DASHBOARD_PERMS = [
+  "view_employee",
+  "manage_users",
+  "manage_company_settings",
+  "view_payroll",
+  "manage_attendance",
+  "manage_leave",
+  "approve_leave",
+  "manage_recruitment",
+  "manage_performance",
+];
+
 export const CompanyDashboardPage: React.FC = () => {
-  const { hasModule } = useAuth();
+  const { hasModule, hasPermission } = useAuth();
+  const isPrivileged = PRIVILEGED_DASHBOARD_PERMS.some((p) => hasPermission(p));
+  if (!isPrivileged) {
+    return <EssDashboardPage />;
+  }
   if (hasModule("REPORTS")) {
     return <HRReportsPage />;
   }

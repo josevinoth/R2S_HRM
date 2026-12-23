@@ -23,10 +23,11 @@ function extractBodyParagraphs(rawContent: string): string[] {
     );
 }
 
-export const HRLettersPage: React.FC = () => {
+export const HRLettersPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
   const { hasPermission } = useAuth();
-  const canViewDirectory = hasPermission("view_employee");
-  const canManageLetters = hasPermission("edit_employee");
+  const isEssMode = mode === "ess";
+  const canViewDirectory = !isEssMode && hasPermission("view_employee");
+  const canManageLetters = !isEssMode && hasPermission("edit_employee");
   const [requests, setRequests] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [company, setCompany] = useState<any>(null);
@@ -128,8 +129,12 @@ export const HRLettersPage: React.FC = () => {
   return (
     <div>
       <div className="mb-4 r2s-no-print">
-        <h4 className="fw-bold mb-1">HR Letter Requests &amp; Certificates</h4>
-        <p className="text-muted small mb-0">Request, issue, and print Bonafide, Address Proof, Experience, and Salary letters</p>
+        <h4 className="fw-bold mb-1">{isEssMode ? "My HR Letters & Certificates" : "HR Letter Requests & Issuance (HR Admin)"}</h4>
+        <p className="text-muted small mb-0">
+          {isEssMode
+            ? "Request Bonafide, Address Proof, Experience & Salary letters and print issued certificates"
+            : "Review employee letter requests, issue official letters, and print company certificates"}
+        </p>
       </div>
 
       {msg && <div className="alert alert-success py-2 small r2s-no-print">{msg}</div>}

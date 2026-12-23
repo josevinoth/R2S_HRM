@@ -88,12 +88,30 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
     filterset_fields = ["status", "employee", "leave_type"]
 
     def get_queryset(self):
-        return LeaveRequest.objects.filter(tenant=self.request.tenant).select_related("employee", "leave_type")
+        qs = LeaveRequest.objects.filter(tenant=self.request.tenant).select_related("employee", "leave_type")
+        if user_has_permission(self.request.user, self.request.tenant, "manage_leave") or user_has_permission(
+            self.request.user, self.request.tenant, "approve_leave"
+        ):
+            return qs
+        return qs.filter(employee__user=self.request.user)
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
+        data = request.data.copy()
+        if not data.get("employee"):
+            own_emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+            if own_emp:
+                data["employee"] = own_emp.id
+        serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
+        if (
+            d["employee"].user_id != request.user.id
+            and not user_has_permission(request.user, request.tenant, "manage_leave")
+        ):
+            return Response(
+                {"success": False, "error": {"message": "You can only apply leave for yourself."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         try:
             req = LeaveService.submit_request(
                 tenant=request.tenant,

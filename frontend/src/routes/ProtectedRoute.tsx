@@ -8,6 +8,7 @@ interface ProtectedRouteProps {
   requireSuperAdmin?: boolean;
   requireCompanyUser?: boolean;
   requiredModule?: string;
+  requiredAnyPermission?: string[];
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
@@ -15,8 +16,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requireSuperAdmin = false,
   requireCompanyUser = false,
   requiredModule,
+  requiredAnyPermission,
 }) => {
-  const { user, loading, hasModule, enabledModules } = useAuth();
+  const { user, loading, hasModule, hasPermission, enabledModules } = useAuth();
 
   if (loading) {
     return (
@@ -53,6 +55,28 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
         </p>
         <Link to="/company/subscription" className="btn btn-primary btn-sm">
           View Subscription &amp; Entitlements
+        </Link>
+      </div>
+    );
+  }
+
+  if (
+    requiredAnyPermission &&
+    requiredAnyPermission.length > 0 &&
+    !requiredAnyPermission.some((perm) => hasPermission(perm))
+  ) {
+    return (
+      <div className="r2s-card p-5 text-center" style={{ maxWidth: 560, margin: "2rem auto" }}>
+        <div className="d-inline-flex p-3 rounded-circle bg-danger-subtle text-danger mb-3">
+          <Lock size={28} />
+        </div>
+        <h4 className="fw-bold mb-2">Access Restricted</h4>
+        <p className="text-muted small mb-3">
+          This section is restricted to authorised HR, Payroll, or Company Administrators.
+          Please use your Employee Self-Service portal instead.
+        </p>
+        <Link to="/company/dashboard" className="btn btn-primary btn-sm">
+          Go to My Workspace
         </Link>
       </div>
     );

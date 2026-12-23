@@ -5,8 +5,9 @@ import { useAuth } from "../../contexts/AuthContext";
 import { StatusBadge } from "../../components/StatusBadge";
 import { downloadAuthorizedCsv } from "../../utils/download";
 
-export const LeaveManagementPage: React.FC = () => {
+export const LeaveManagementPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
   const { hasPermission } = useAuth();
+  const isEssMode = mode === "ess";
   const [ess, setEss] = useState<any>(null);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
   const [allRequests, setAllRequests] = useState<any[]>([]);
@@ -30,8 +31,8 @@ export const LeaveManagementPage: React.FC = () => {
     reason: "",
   });
 
-  const canApprove = hasPermission("approve_leave");
-  const canManage = hasPermission("manage_leave");
+  const canApprove = !isEssMode && hasPermission("approve_leave");
+  const canManage = !isEssMode && hasPermission("manage_leave");
 
   const load = useCallback(async () => {
     const [essRes, typeRes, compRes] = await Promise.all([
@@ -108,8 +109,12 @@ export const LeaveManagementPage: React.FC = () => {
 
   return (
     <div>
-      <h4 className="fw-bold mb-1">Leave Management</h4>
-      <p className="text-muted small mb-4">Leave balances, applications, approvals, and policies</p>
+      <h4 className="fw-bold mb-1">{isEssMode ? "My Leaves & Comp-Off" : "Leave Management (HR Admin)"}</h4>
+      <p className="text-muted small mb-4">
+        {isEssMode
+          ? "View leave balances, apply for leave, and submit Comp-Off requests"
+          : "Approve team leave requests, configure leave types & quotas, and review Comp-Offs"}
+      </p>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
       {err && <div className="alert alert-danger py-2 small">{err}</div>}
@@ -165,6 +170,33 @@ export const LeaveManagementPage: React.FC = () => {
         )}
 
         <div className={ess?.employee ? "col-lg-8" : "col-12"}>
+          {isEssMode && (
+            <div className="r2s-card p-4 mb-4">
+              <h6 className="fw-bold mb-3">My Leave Applications</h6>
+              <div className="table-responsive">
+                <table className="table table-sm align-middle mb-0">
+                  <thead className="table-light">
+                    <tr><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {(ess?.requests || []).map((r: any) => (
+                      <tr key={r.id}>
+                        <td className="small fw-medium">{r.leave_type_name}</td>
+                        <td className="small">{r.start_date} → {r.end_date}</td>
+                        <td className="small">{r.total_days}</td>
+                        <td className="small text-muted">{r.reason}</td>
+                        <td><StatusBadge status={r.status === "Approved" ? "Active" : r.status === "Rejected" ? "Suspended" : r.status} /></td>
+                      </tr>
+                    ))}
+                    {(!ess?.requests || ess.requests.length === 0) && (
+                      <tr><td colSpan={5} className="text-center text-muted small py-3">No leave requests submitted yet.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {(canApprove || canManage) && (
             <div className="r2s-card p-4 mb-4">
               <div className="d-flex justify-content-between align-items-center mb-3">

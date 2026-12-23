@@ -21,10 +21,11 @@ function calcTimeDiffHours(start: string, end: string): string {
   return (diffMins / 60).toFixed(2);
 }
 
-export const TimesheetsPage: React.FC = () => {
+export const TimesheetsPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
   const { hasPermission } = useAuth();
-  const canViewAll = hasPermission("view_attendance");
-  const canManage = hasPermission("manage_attendance");
+  const isEssMode = mode === "ess";
+  const canViewAll = !isEssMode && (hasPermission("manage_attendance") || hasPermission("approve_leave"));
+  const canManage = !isEssMode && hasPermission("manage_attendance");
 
   const [tab, setTab] = useState<"entry" | "approvals" | "modes">("entry");
   const [timesheets, setTimesheets] = useState<any[]>([]);
@@ -161,9 +162,11 @@ export const TimesheetsPage: React.FC = () => {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="fw-bold mb-1">Timesheets (Non-Biometric Working Hours)</h4>
+        <h4 className="fw-bold mb-1">{isEssMode ? "My Timesheets" : "Timesheets & Attendance Modes"}</h4>
         <p className="text-muted small mb-0">
-          Log daily working hours where biometric devices are not enabled and sync approved hours to attendance
+          {isEssMode
+            ? "Log and submit your weekly working hours for manager approval"
+            : "Log daily working hours, review team timesheets, and configure Biometric vs Timesheet mode"}
         </p>
       </div>
 
@@ -400,6 +403,47 @@ export const TimesheetsPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {timesheets.length > 0 && (
+              <div className="r2s-card p-3 mt-4">
+                <h6 className="fw-bold mb-2">My Weekly Timesheets ({timesheets.length})</h6>
+                <div className="table-responsive">
+                  <table className="table table-sm align-middle mb-0">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Week</th>
+                        <th>Entries</th>
+                        <th>Total Hours</th>
+                        <th>Status</th>
+                        <th className="text-end">Select</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {timesheets.map((ts) => (
+                        <tr key={ts.id} className={activeTs?.id === ts.id ? "table-active" : ""}>
+                          <td className="small fw-medium">{ts.week_start_date} – {ts.week_end_date}</td>
+                          <td className="small">{ts.entries?.length || 0}</td>
+                          <td className="small fw-bold">{ts.total_hours}h</td>
+                          <td><StatusBadge status={ts.status} /></td>
+                          <td className="text-end">
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${activeTs?.id === ts.id ? "btn-primary" : "btn-outline-primary"} py-0 px-2`}
+                              onClick={() => {
+                                setSelectedTsId(ts.id);
+                                setEntryForm((prev) => ({ ...prev, work_date: ts.week_start_date }));
+                              }}
+                            >
+                              {activeTs?.id === ts.id ? "Viewing" : "Open"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

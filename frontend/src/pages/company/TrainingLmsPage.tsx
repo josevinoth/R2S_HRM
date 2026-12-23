@@ -1,10 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Award, BookOpen, Plus, Trash2, UserPlus } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { StatusBadge } from "../../components/StatusBadge";
 
-export const TrainingLmsPage: React.FC = () => {
-  const [tab, setTab] = useState<"courses" | "enrollments">("courses");
+export const TrainingLmsPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
+  const { hasPermission } = useAuth();
+  const isEssMode = mode === "ess";
+  const canManageCourses = !isEssMode && hasPermission("manage_company_settings");
+  const canEnroll = !isEssMode && hasPermission("edit_employee");
+
+  const [tab, setTab] = useState<"courses" | "enrollments">(isEssMode ? "enrollments" : "courses");
   const [courses, setCourses] = useState<any[]>([]);
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -30,24 +36,27 @@ export const TrainingLmsPage: React.FC = () => {
     notes: "",
   });
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     try {
-      const [cRes, eRes, empRes] = await Promise.all([
+      const calls: Promise<any>[] = [
         api.get("/company/enablement/courses/"),
         api.get("/company/enablement/enrollments/"),
-        api.get("/company/hr/employees/"),
-      ]);
+      ];
+      if (canEnroll) {
+        calls.push(api.get("/company/hr/employees/"));
+      }
+      const [cRes, eRes, empRes] = await Promise.all(calls);
       setCourses(cRes.data.results || []);
       setEnrollments(eRes.data.results || []);
-      setEmployees(empRes.data.results || []);
+      setEmployees(empRes ? empRes.data.results || [] : []);
     } catch {
       setErr("Failed to load LMS data.");
     }
-  };
+  }, [canEnroll]);
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [loadAll]);
 
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,8 +128,12 @@ export const TrainingLmsPage: React.FC = () => {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="fw-bold mb-1">Learning &amp; Certifications (LMS)</h4>
-        <p className="text-muted small mb-0">Manage corporate training programs, enrollments, and certifications</p>
+        <h4 className="fw-bold mb-1">{isEssMode ? "My Training & Certifications" : "Learning & Certifications (LMS Admin)"}</h4>
+        <p className="text-muted small mb-0">
+          {isEssMode
+            ? "Complete assigned courses, update progress, and download completion certificates"
+            : "Manage corporate training programs, enrollments, and certifications"}
+        </p>
       </div>
 
       {msg && <div className="alert alert-success py-2 small">{msg}</div>}
@@ -128,21 +141,22 @@ export const TrainingLmsPage: React.FC = () => {
 
       <ul className="nav nav-tabs mb-3">
         <li className="nav-item">
-          <button className={`nav-link ${tab === "courses" ? "active fw-semibold" : ""}`} onClick={() => setTab("courses")}>
-            <BookOpen size={15} className="me-1" /> Course Catalog ({courses.length})
+          <button className={`nav-link ${tab === "enrollments" ? "active fw-semibold" : ""}`} onClick={() => setTab("enrollments")}>
+            <Award size={15} className="me-1" /> {isEssMode ? `My Courses & Certs (${enrollments.length})` : `Enrollments & Certificates (${enrollments.length})`}
           </button>
         </li>
         <li className="nav-item">
-          <button className={`nav-link ${tab === "enrollments" ? "active fw-semibold" : ""}`} onClick={() => setTab("enrollments")}>
-            <Award size={15} className="me-1" /> Enrollments &amp; Certificates ({enrollments.length})
+          <button className={`nav-link ${tab === "courses" ? "active fw-semibold" : ""}`} onClick={() => setTab("courses")}>
+            <BookOpen size={15} className="me-1" /> Course Catalog ({courses.length})
           </button>
         </li>
       </ul>
 
       {tab === "courses" && (
         <div className="row g-4">
-          <div className="col-lg-4">
-            <form onSubmit={handleCreateCourse} className="r2s-card p-3">
+          {canManageCourses && (
+            <div className="col-lg-4">
+              <form onSubmit={handleCreateCourse} className="r2s-card p-3">
               <h6 className="fw-bold mb-3">Add Training Course</h6>
               <div className="row g-2">
                 <div className="col-5">
@@ -190,9 +204,10 @@ export const TrainingLmsPage: React.FC = () => {
                 </div>
               </div>
             </form>
-          </div>
+            </div>
+          )}
 
-          <div className="col-lg-8">
+          <div className={canManageCourses ? "col-lg-8" : "col-12"}>
             <div className="r2s-card p-3">
               <table className="table table-sm align-middle mb-0">
                 <thead className="table-light">
@@ -202,7 +217,7 @@ export const TrainingLmsPage: React.FC = () => {
                     <th>Category</th>
                     <th>Hours</th>
                     <th>Enrolled</th>
-                    <th className="text-end">Actions</th>
+                    {canManageCourses && <th className="text-end">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -221,15 +236,17 @@ export const TrainingLmsPage: React.FC = () => {
                       </td>
                       <td className="small">{c.duration_hours}h</td>
                       <td className="small">{c.enrollment_count ?? 0}</td>
-                      <td className="text-end">
-                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteCourse(c.id)} title="Delete Course">
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
+                      {canManageCourses && (
+                        <td className="text-end">
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteCourse(c.id)} title="Delete Course">
+                            <Trash2 size={14} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                   {courses.length === 0 && (
-                    <tr><td colSpan={6} className="text-center py-4 text-muted small">No courses added yet.</td></tr>
+                    <tr><td colSpan={canManageCourses ? 6 : 5} className="text-center py-4 text-muted small">No courses added yet.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -240,8 +257,9 @@ export const TrainingLmsPage: React.FC = () => {
 
       {tab === "enrollments" && (
         <div className="row g-4">
-          <div className="col-lg-4">
-            <form onSubmit={handleEnroll} className="r2s-card p-3">
+          {canEnroll && (
+            <div className="col-lg-4">
+              <form onSubmit={handleEnroll} className="r2s-card p-3">
               <h6 className="fw-bold mb-3">Enroll Employee</h6>
               <div className="row g-2">
                 <div className="col-12">
@@ -271,9 +289,10 @@ export const TrainingLmsPage: React.FC = () => {
                 </div>
               </div>
             </form>
-          </div>
+            </div>
+          )}
 
-          <div className="col-lg-8">
+          <div className={canEnroll ? "col-lg-8" : "col-12"}>
             <div className="r2s-card p-3">
               <table className="table table-sm align-middle mb-0">
                 <thead className="table-light">

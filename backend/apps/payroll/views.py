@@ -285,17 +285,23 @@ class ESSPayslipView(APIView):
     def get(self, request):
         emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
         if not emp:
-            return Response({"success": True, "employee": None, "payslips": [], "declaration": None})
+            return Response({"success": True, "employee": None, "payslips": [], "declaration": None, "salary_structure": None})
         payslips = Payslip.objects.filter(
             tenant=request.tenant, employee=emp, is_published=True
         ).select_related("payroll_run", "employee")
         decl = TaxDeclaration.objects.filter(tenant=request.tenant, employee=emp).order_by("-created_at").first()
+        comp = (
+            EmployeeCompensation.objects.filter(tenant=request.tenant, employee=emp, is_active=True)
+            .order_by("-effective_from", "-created_at")
+            .first()
+        )
         return Response(
             {
                 "success": True,
                 "employee": {"id": emp.id, "full_name": emp.full_name, "employee_code": emp.employee_code},
                 "payslips": PayslipSerializer(payslips, many=True).data,
                 "declaration": TaxDeclarationSerializer(decl).data if decl else None,
+                "salary_structure": EmployeeCompensationSerializer(comp).data if comp else None,
             }
         )
 
@@ -365,6 +371,15 @@ class EmployeeLoanViewSet(viewsets.ModelViewSet):
         if emp.tenant_id != request.tenant.id:
             return Response(
                 {"success": False, "error": {"message": "Cross-tenant loan request is prohibited."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if (
+            emp.user_id != request.user.id
+            and not user_has_permission(request.user, request.tenant, "view_payroll")
+            and not user_has_permission(request.user, request.tenant, "process_payroll")
+        ):
+            return Response(
+                {"success": False, "error": {"message": "You can only request loans/advances for yourself."}},
                 status=status.HTTP_403_FORBIDDEN,
             )
 

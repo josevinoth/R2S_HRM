@@ -4,10 +4,11 @@ import api from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatusBadge } from "../../components/StatusBadge";
 
-export const LoansAdvancesPage: React.FC = () => {
+export const LoansAdvancesPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
   const { hasPermission } = useAuth();
-  const canViewAll = hasPermission("view_payroll");
-  const canApprove = hasPermission("approve_payroll");
+  const isEssMode = mode === "ess";
+  const canViewAll = !isEssMode && hasPermission("view_payroll");
+  const canApprove = !isEssMode && hasPermission("approve_payroll");
 
   const [loans, setLoans] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -82,9 +83,11 @@ export const LoansAdvancesPage: React.FC = () => {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="fw-bold mb-1">Loans &amp; Salary Advances</h4>
+        <h4 className="fw-bold mb-1">{isEssMode ? "My Loans & Salary Advances" : "Loans & Salary Advances (Payroll Admin)"}</h4>
         <p className="text-muted small mb-0">
-          Manage employee salary advances and loans with automatic monthly EMI deductions in Payroll Runs
+          {isEssMode
+            ? "Request salary advances and track your monthly EMI repayment schedule"
+            : "Manage employee salary advances and loans with automatic monthly EMI deductions in Payroll Runs"}
         </p>
       </div>
 

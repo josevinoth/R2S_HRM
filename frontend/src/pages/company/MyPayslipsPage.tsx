@@ -41,10 +41,57 @@ export const MyPayslipsPage: React.FC = () => {
 
   if (!data) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>;
 
+  const sal = data.salary_structure;
+
   return (
     <div>
-      <h4 className="fw-bold mb-1">My Payslips &amp; Tax Declarations</h4>
-      <p className="text-muted small mb-4">View published monthly payslips and submit annual IT declarations</p>
+      <h4 className="fw-bold mb-1">My Payslips, Salary &amp; Tax Declarations</h4>
+      <p className="text-muted small mb-4">View your active salary structure, download monthly payslips, and submit IT declarations</p>
+
+      {sal && (
+        <div className="r2s-card p-4 mb-4">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 className="fw-bold mb-0">My Active Salary Structure</h6>
+              <div className="text-muted small">
+                Effective From: {sal.effective_from} · State: {sal.work_state} · Tax Regime: {sal.tax_regime}
+              </div>
+            </div>
+            <div className="d-flex flex-wrap gap-1">
+              {sal.pf_applicable && <span className="badge bg-primary-subtle text-primary">PF</span>}
+              {sal.esi_applicable && <span className="badge bg-info-subtle text-info-emphasis">ESI</span>}
+              {sal.pt_applicable && <span className="badge bg-secondary-subtle text-body">PT</span>}
+              {sal.lwf_applicable && <span className="badge bg-secondary-subtle text-body">LWF</span>}
+            </div>
+          </div>
+          <div className="row g-3 small">
+            <div className="col-6 col-md-2">
+              <div className="text-muted">Annual CTC</div>
+              <div className="fw-bold fs-6 text-primary">₹{Number(sal.ctc_annual).toLocaleString("en-IN")}</div>
+            </div>
+            <div className="col-6 col-md-2">
+              <div className="text-muted">Monthly Gross</div>
+              <div className="fw-bold fs-6 text-success">₹{Number(sal.monthly_gross_fixed).toLocaleString("en-IN")}</div>
+            </div>
+            <div className="col-6 col-md-2">
+              <div className="text-muted">Basic / mo</div>
+              <div className="fw-semibold">₹{Number(sal.basic_monthly).toLocaleString("en-IN")}</div>
+            </div>
+            <div className="col-6 col-md-2">
+              <div className="text-muted">HRA / mo</div>
+              <div className="fw-semibold">₹{Number(sal.hra_monthly).toLocaleString("en-IN")}</div>
+            </div>
+            <div className="col-6 col-md-2">
+              <div className="text-muted">Special Allow / mo</div>
+              <div className="fw-semibold">₹{Number(sal.special_allowance_monthly).toLocaleString("en-IN")}</div>
+            </div>
+            <div className="col-6 col-md-2">
+              <div className="text-muted">Other Allow / mo</div>
+              <div className="fw-semibold">₹{Number(sal.other_allowances_monthly).toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="row g-4">
         <div className="col-lg-7">
