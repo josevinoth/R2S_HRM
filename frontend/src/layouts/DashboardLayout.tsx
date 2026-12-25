@@ -46,6 +46,9 @@ interface NavItem {
   to: string;
   icon: React.ReactNode;
   upcoming?: boolean;
+  moduleCode?: string;
+  anyPermissions?: string[];
+  hideIfAnyPermissions?: string[];
 }
 
 interface NavGroup {
@@ -54,8 +57,20 @@ interface NavGroup {
   items: NavItem[];
 }
 
+const PRIVILEGED_WORKSPACE_PERMS = [
+  "view_employee",
+  "manage_users",
+  "manage_company_settings",
+  "view_payroll",
+  "manage_attendance",
+  "manage_leave",
+  "approve_leave",
+  "manage_recruitment",
+  "manage_performance",
+];
+
 export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ mode }) => {
-  const { user, tenant, logout, hasModule } = useAuth();
+  const { user, tenant, logout, hasModule, hasPermission } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -106,103 +121,140 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
     {
       title: "Workspace",
       items: [
-        { label: "Dashboard & Reports", to: "/company/dashboard", icon: <LayoutDashboard size={18} /> },
+        {
+          label: "Dashboard & Reports",
+          to: "/company/dashboard",
+          icon: <LayoutDashboard size={18} />,
+          anyPermissions: PRIVILEGED_WORKSPACE_PERMS,
+        },
+      ],
+    },
+    {
+      title: "My ESS",
+      items: [
+        {
+          label: "My Dashboard",
+          to: "/company/dashboard",
+          icon: <LayoutDashboard size={18} />,
+          hideIfAnyPermissions: PRIVILEGED_WORKSPACE_PERMS,
+        },
+        {
+          label: "My Dashboard (ESS)",
+          to: "/company/my-dashboard",
+          icon: <LayoutDashboard size={18} />,
+          anyPermissions: PRIVILEGED_WORKSPACE_PERMS,
+        },
+        { label: "My Profile & Docs", to: "/company/my-profile", icon: <Shield size={18} />, moduleCode: "CORE_HR" },
+        { label: "My Attendance", to: "/company/my-attendance", icon: <Clock size={18} />, moduleCode: "ATTENDANCE" },
+        { label: "My Timesheets", to: "/company/my-timesheets", icon: <FileClock size={18} />, moduleCode: "ATTENDANCE" },
+        { label: "Holidays", to: "/company/holidays", icon: <CalendarDays size={18} />, moduleCode: "ATTENDANCE", hideIfAnyPermissions: ["manage_attendance"] },
+        { label: "My Leave", to: "/company/my-leaves", icon: <CalendarDays size={18} />, moduleCode: "LEAVE" },
+        { label: "My Payslips & Salary", to: "/company/my-payslips", icon: <Receipt size={18} />, moduleCode: "PAYROLL" },
+        { label: "My Requests", to: "/company/my-requests", icon: <FileText size={18} /> },
+        { label: "My Assigned Assets", to: "/company/my-assets", icon: <Laptop size={18} />, moduleCode: "ASSETS", hideIfAnyPermissions: ["edit_employee", "delete_employee", "view_employee"] },
+        { label: "My Goals & Reviews", to: "/company/my-performance", icon: <Target size={18} />, moduleCode: "PERFORMANCE", hideIfAnyPermissions: ["manage_performance"] },
+        { label: "My Training & Certs", to: "/company/my-training", icon: <GraduationCap size={18} />, moduleCode: "LEARNING", hideIfAnyPermissions: ["manage_company_settings", "edit_employee"] },
+        { label: "Noticeboard & Policies", to: "/company/noticeboard", icon: <Megaphone size={18} />, moduleCode: "CORE_HR", hideIfAnyPermissions: ["manage_company_settings"] },
+        { label: "My Team", to: "/company/my-team", icon: <Users size={18} />, moduleCode: "CORE_HR", anyPermissions: ["approve_leave", "manage_attendance"] },
       ],
     },
     {
       title: "Core HR",
       moduleCode: "CORE_HR",
       items: [
-        { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} /> },
-        { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} /> },
-        { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} /> },
-        { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} /> },
-        { label: "HR Letters", to: "/company/hr-letters", icon: <FileText size={18} /> },
-        { label: "Workflows & Approvals", to: "/company/workflows", icon: <GitMerge size={18} /> },
-        { label: "My Profile (ESS)", to: "/company/my-profile", icon: <Shield size={18} /> },
+        { label: "Employee Directory", to: "/company/employees", icon: <Users size={18} />, anyPermissions: ["view_employee"] },
+        { label: "Org Chart", to: "/company/org-chart", icon: <Layers size={18} />, anyPermissions: ["view_employee"] },
+        { label: "Departments & Roles", to: "/company/organization", icon: <Building2 size={18} />, anyPermissions: ["manage_company_settings"] },
+        { label: "Announcements & Policies", to: "/company/announcements", icon: <Megaphone size={18} />, anyPermissions: ["manage_company_settings"] },
+        { label: "HR Letters & Issuance", to: "/company/hr-letters", icon: <FileText size={18} />, anyPermissions: ["edit_employee"] },
+        {
+          label: "Workflows & Approvals",
+          to: "/company/workflows",
+          icon: <GitMerge size={18} />,
+          anyPermissions: ["manage_company_settings", "approve_leave", "approve_payroll", "manage_attendance"],
+        },
       ],
     },
     {
       title: "Attendance",
       moduleCode: "ATTENDANCE",
       items: [
-        { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} /> },
-        { label: "Timesheets", to: "/company/timesheets", icon: <FileClock size={18} /> },
-        { label: "Shifts", to: "/company/shifts", icon: <CalendarClock size={18} /> },
-        { label: "Shift Roster", to: "/company/shift-roster", icon: <CalendarDays size={18} /> },
-        { label: "Holidays", to: "/company/holidays", icon: <CalendarDays size={18} /> },
+        { label: "Attendance", to: "/company/attendance", icon: <Clock size={18} />, anyPermissions: ["manage_attendance", "approve_leave"] },
+        { label: "Timesheets", to: "/company/timesheets", icon: <FileClock size={18} />, anyPermissions: ["manage_attendance", "approve_leave"] },
+        { label: "Shifts", to: "/company/shifts", icon: <CalendarClock size={18} />, anyPermissions: ["manage_attendance"] },
+        { label: "Shift Roster", to: "/company/shift-roster", icon: <CalendarDays size={18} />, anyPermissions: ["manage_attendance"] },
+        { label: "Holidays", to: "/company/holidays", icon: <CalendarDays size={18} />, anyPermissions: ["manage_attendance"] },
       ],
     },
     {
       title: "Leave",
       moduleCode: "LEAVE",
       items: [
-        { label: "Leave Management", to: "/company/leaves", icon: <CalendarDays size={18} /> },
+        { label: "Leave Management", to: "/company/leaves", icon: <CalendarDays size={18} />, anyPermissions: ["manage_leave", "approve_leave"] },
       ],
     },
     {
       title: "Payroll",
       moduleCode: "PAYROLL",
       items: [
-        { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} /> },
-        { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} /> },
-        { label: "Loans & Advances", to: "/company/payroll/loans", icon: <IndianRupee size={18} /> },
-        { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} /> },
-        { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} /> },
-        { label: "My Payslips (ESS)", to: "/company/my-payslips", icon: <Receipt size={18} /> },
+        { label: "Payroll Runs", to: "/company/payroll", icon: <IndianRupee size={18} />, anyPermissions: ["view_payroll", "process_payroll", "approve_payroll"] },
+        { label: "Salary & CTC", to: "/company/payroll/compensation", icon: <Wallet size={18} />, anyPermissions: ["view_payroll", "process_payroll"] },
+        { label: "Loans & Advances", to: "/company/payroll/loans", icon: <IndianRupee size={18} />, anyPermissions: ["view_payroll", "process_payroll", "approve_payroll"] },
+        { label: "Statutory Rules", to: "/company/payroll/statutory", icon: <Sliders size={18} />, anyPermissions: ["view_payroll", "process_payroll"] },
+        { label: "Statutory Reports", to: "/company/payroll/reports", icon: <FileSpreadsheet size={18} />, anyPermissions: ["view_payroll"] },
       ],
     },
     {
       title: "Recruitment",
       moduleCode: "RECRUITMENT",
       items: [
-        { label: "Job Openings", to: "/company/recruitment/jobs", icon: <Briefcase size={18} /> },
-        { label: "Applicant Tracking", to: "/company/recruitment/tracking", icon: <Users size={18} /> },
+        { label: "Job Openings", to: "/company/recruitment/jobs", icon: <Briefcase size={18} />, anyPermissions: ["manage_recruitment"] },
+        { label: "Applicant Tracking", to: "/company/recruitment/tracking", icon: <Users size={18} />, anyPermissions: ["manage_recruitment"] },
       ],
     },
     {
       title: "Performance",
       moduleCode: "PERFORMANCE",
       items: [
-        { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} /> },
+        { label: "Performance & OKRs", to: "/company/performance", icon: <Target size={18} />, anyPermissions: ["manage_performance"] },
       ],
     },
     {
       title: "Expenses",
       moduleCode: "EXPENSES",
       items: [
-        { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} /> },
+        { label: "Expenses", to: "/company/expenses", icon: <Receipt size={18} />, anyPermissions: ["approve_payroll", "view_payroll"] },
       ],
     },
     {
       title: "Assets & IT",
       moduleCode: "ASSETS",
       items: [
-        { label: "Assets & IT", to: "/company/assets", icon: <Laptop size={18} /> },
+        { label: "Assets & IT", to: "/company/assets", icon: <Laptop size={18} />, anyPermissions: ["edit_employee", "delete_employee", "view_employee"] },
       ],
     },
     {
       title: "Offboarding",
       moduleCode: "OFFBOARDING",
       items: [
-        { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} /> },
+        { label: "Exit & F&F", to: "/company/offboarding", icon: <UserMinus size={18} />, anyPermissions: ["edit_employee", "approve_payroll"] },
       ],
     },
     {
       title: "Learning (LMS)",
       moduleCode: "LEARNING",
       items: [
-        { label: "Training & Certs", to: "/company/training", icon: <GraduationCap size={18} /> },
+        { label: "Training & Certs", to: "/company/training", icon: <GraduationCap size={18} />, anyPermissions: ["manage_company_settings", "edit_employee"] },
       ],
     },
     {
       title: "Administration",
       items: [
-        { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} /> },
-        { label: "User Management", to: "/company/users", icon: <Users size={18} /> },
-        { label: "Role Management", to: "/company/roles", icon: <Shield size={18} /> },
-        { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} /> },
-        { label: "Support", to: "/company/support", icon: <HelpCircle size={18} /> },
+        { label: "Company Profile", to: "/company/profile", icon: <Building2 size={18} />, anyPermissions: ["manage_company_settings"] },
+        { label: "User Management", to: "/company/users", icon: <Users size={18} />, anyPermissions: ["manage_users"] },
+        { label: "Role Management", to: "/company/roles", icon: <Shield size={18} />, anyPermissions: ["manage_users"] },
+        { label: "Subscription Details", to: "/company/subscription", icon: <CreditCard size={18} />, anyPermissions: ["manage_company_settings"] },
+        { label: "Support", to: "/company/support", icon: <HelpCircle size={18} />, anyPermissions: ["manage_company_settings", "manage_users"] },
         { label: "Account Settings", to: "/company/settings", icon: <Settings size={18} /> },
       ],
     },
@@ -273,6 +325,27 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
         <nav className="py-2 flex-grow-1 overflow-auto">
           {navGroups.map((group, gIdx) => {
             const groupEnabled = mode === "superadmin" || hasModule(group.moduleCode);
+            const visibleItems =
+              mode === "superadmin"
+                ? group.items
+                : group.items.filter((item) => {
+                    if (
+                      item.anyPermissions &&
+                      item.anyPermissions.length > 0 &&
+                      !item.anyPermissions.some((p) => hasPermission(p))
+                    ) {
+                      return false;
+                    }
+                    if (
+                      item.hideIfAnyPermissions &&
+                      item.hideIfAnyPermissions.length > 0 &&
+                      item.hideIfAnyPermissions.some((p) => hasPermission(p))
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  });
+            if (visibleItems.length === 0) return null;
             return (
               <div key={group.title} className={gIdx > 0 ? "mt-2 pt-2 border-top border-white border-opacity-10" : ""}>
                 {!collapsed && (
@@ -285,8 +358,9 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
                     )}
                   </div>
                 )}
-                {group.items.map((item) =>
-                  groupEnabled ? (
+                {visibleItems.map((item) => {
+                  const itemEnabled = groupEnabled && (mode === "superadmin" || hasModule(item.moduleCode));
+                  return itemEnabled ? (
                     <NavLink
                       key={item.to}
                       to={item.to}
@@ -321,8 +395,8 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
                         </>
                       )}
                     </div>
-                  )
-                )}
+                  );
+                })}
               </div>
             );
           })}
@@ -394,6 +468,16 @@ export const DashboardLayout: React.FC<{ mode: "superadmin" | "company" }> = ({ 
             >
               {user?.first_name?.[0]?.toUpperCase() || "U"}
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-1"
+              title="Logout"
+              aria-label="Logout"
+            >
+              <LogOut size={15} />
+              <span className="d-none d-md-inline">Logout</span>
+            </button>
           </div>
         </header>
 

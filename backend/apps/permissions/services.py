@@ -29,12 +29,8 @@ SYSTEM_ROLES = {
     },
     "HR_ADMIN": {
         "name": "HR Admin",
-        "description": "Full HR operations and user management",
-        "permissions": [
-            "view_employee", "add_employee", "edit_employee", "delete_employee",
-            "view_attendance", "manage_attendance", "manage_leave", "approve_leave",
-            "manage_recruitment", "manage_performance", "manage_users",
-        ],
+        "description": "Full HR, payroll, operations, and company administration access across all modules",
+        "permissions": [p[0] for p in GRANULAR_PERMISSIONS],
     },
     "HR_EXECUTIVE": {
         "name": "HR Executive",

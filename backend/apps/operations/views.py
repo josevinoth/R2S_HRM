@@ -6,6 +6,7 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from rest_framework import parsers, permissions as drf_permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -808,17 +809,49 @@ class EmployeeGoalViewSet(viewsets.ModelViewSet):
     filterset_fields = ["cycle", "employee", "status"]
 
     def get_queryset(self):
-        return EmployeeGoal.objects.filter(tenant=self.request.tenant).select_related("employee", "cycle")
+        qs = EmployeeGoal.objects.filter(tenant=self.request.tenant).select_related("employee", "cycle")
+        if user_has_permission(self.request.user, self.request.tenant, "manage_performance"):
+            return qs
+        return qs.filter(employee__user=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy()
+        if not data.get("employee"):
+            own_emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+            if own_emp:
+                data["employee"] = own_emp.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        emp = serializer.validated_data["employee"]
+        if (
+            emp.user_id != request.user.id
+            and not user_has_permission(request.user, request.tenant, "manage_performance")
+        ):
+            raise PermissionDenied("Only managers or HR can assign goals to other employees.")
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
+
+    def perform_update(self, serializer):
+        goal = self.get_object()
+        if (
+            goal.employee.user_id != self.request.user.id
+            and not user_has_permission(self.request.user, self.request.tenant, "manage_performance")
+        ):
+            raise PermissionDenied("You may only update progress on your own goals.")
+        serializer.save()
 
 
 class PerformanceReviewViewSet(viewsets.ModelViewSet):
     serializer_class = PerformanceReviewSerializer
     permission_classes = [HasTenantPermission]
     required_module = "PERFORMANCE"
-    action_permission_map = {"submit_manager_review": "manage_performance"}
+    action_permission_map = {
+        "submit_manager_review": "manage_performance",
+        "submit_self_review": None,
+    }
     permission_map = {
         "GET": None,
         "POST": "manage_performance",
@@ -827,10 +860,25 @@ class PerformanceReviewViewSet(viewsets.ModelViewSet):
     filterset_fields = ["cycle", "employee", "status"]
 
     def get_queryset(self):
-        return PerformanceReview.objects.filter(tenant=self.request.tenant).select_related("employee", "cycle")
+        qs = PerformanceReview.objects.filter(tenant=self.request.tenant).select_related("employee", "cycle")
+        if user_has_permission(self.request.user, self.request.tenant, "manage_performance"):
+            return qs
+        return qs.filter(employee__user=self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
+
+    @action(detail=True, methods=["post"], url_path="self-review")
+    def submit_self_review(self, request, pk=None):
+        review = self.get_object()
+        if review.employee.user_id != request.user.id:
+            raise PermissionDenied("You may only submit self-appraisal for your own review.")
+        review.self_rating = request.data.get("self_rating")
+        review.self_comments = request.data.get("self_comments", "")
+        if review.status == PerformanceReview.Status.PENDING:
+            review.status = PerformanceReview.Status.SELF_SUBMITTED
+        review.save()
+        return Response({"success": True, "data": PerformanceReviewSerializer(review).data})
 
     @action(detail=True, methods=["post"], url_path="manager-review")
     def submit_manager_review(self, request, pk=None):
@@ -857,7 +905,30 @@ class ExpenseClaimViewSet(viewsets.ModelViewSet):
     filterset_fields = ["status", "category", "employee"]
 
     def get_queryset(self):
-        return ExpenseClaim.objects.filter(tenant=self.request.tenant).select_related("employee")
+        qs = ExpenseClaim.objects.filter(tenant=self.request.tenant).select_related("employee")
+        if user_has_permission(self.request.user, self.request.tenant, "approve_payroll") or user_has_permission(
+            self.request.user, self.request.tenant, "view_payroll"
+        ):
+            return qs
+        return qs.filter(employee__user=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy()
+        if not data.get("employee"):
+            own_emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+            if own_emp:
+                data["employee"] = own_emp.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        emp = serializer.validated_data["employee"]
+        if (
+            emp.user_id != request.user.id
+            and not user_has_permission(request.user, request.tenant, "approve_payroll")
+            and not user_has_permission(request.user, request.tenant, "edit_employee")
+        ):
+            raise PermissionDenied("You can only submit expense claims for yourself.")
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def perform_create(self, serializer):
         claim = serializer.save(tenant=self.request.tenant)

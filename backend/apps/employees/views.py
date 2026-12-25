@@ -1,6 +1,7 @@
 import uuid
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import parsers, status, viewsets
 from rest_framework.decorators import action
@@ -27,6 +28,8 @@ from apps.employees.serializers import (
     EmployeeOnboardingTaskSerializer,
 )
 from apps.employees.services import EmployeeService
+from apps.permissions.services import user_has_permission
+from apps.subscriptions.services import SubscriptionService
 from common.permissions import HasSubscriptionModule, HasTenantPermission, IsTenantUser
 from common.referential_integrity import ProtectedDeleteMixin
 
@@ -435,7 +438,7 @@ class ESSProfileView(APIView):
                 "success": True,
                 "employee": EmployeeDetailSerializer(emp).data,
                 "onboarding_tasks": EmployeeOnboardingTaskSerializer(tasks, many=True).data,
-                "documents": EmployeeDocumentSerializer(docs, many=True).data,
+                "documents": EmployeeDocumentSerializer(docs, many=True, context={"request": request}).data,
             }
         )
 
@@ -453,3 +456,154 @@ class ESSProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"success": True, "employee": serializer.data})
+
+
+class ESSDocumentUploadView(APIView):
+    """Allow an employee to upload and view their own ESS documents."""
+
+    permission_classes = [HasSubscriptionModule]
+    required_module = "CORE_HR"
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser]
+
+    def post(self, request):
+        emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+        if not emp:
+            return Response({"success": False, "error": {"message": "No linked employee profile."}}, status=404)
+        uploaded_file = request.FILES.get("file")
+        if not uploaded_file:
+            return Response({"success": False, "error": {"message": "Please select a document file to upload."}}, status=400)
+        data = {
+            "employee": emp.id,
+            "title": (request.data.get("title") or uploaded_file.name)[:150],
+            "category": request.data.get("category") or EmployeeDocument.Category.OTHER,
+            "file": uploaded_file,
+        }
+        if request.data.get("expiry_date"):
+            data["expiry_date"] = request.data.get("expiry_date")
+        serializer = EmployeeDocumentSerializer(data=data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        doc = serializer.save(
+            tenant=request.tenant,
+            uploaded_by=request.user,
+            file_name=uploaded_file.name,
+            file_size=uploaded_file.size,
+        )
+        AuditService.log(
+            action="ESS_DOCUMENT_UPLOADED",
+            module="Documents",
+            user=request.user,
+            tenant=request.tenant,
+            request=request,
+            record_reference=str(doc.id),
+            success=True,
+            details={"title": doc.title, "category": doc.category},
+        )
+        return Response(
+            {"success": True, "data": EmployeeDocumentSerializer(doc, context={"request": request}).data},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ESSTeamView(APIView):
+    """Team members, team attendance today, and team leaves for Reporting/Department Managers."""
+
+    permission_classes = [HasTenantPermission]
+    required_module = "CORE_HR"
+    required_permission = ["approve_leave", "manage_attendance", "view_employee"]
+
+    def get(self, request):
+        emp = Employee.objects.filter(tenant=request.tenant, user=request.user).first()
+        headed_dept_ids = list(
+            Department.objects.filter(tenant=request.tenant, head_of_department__user=request.user).values_list("id", flat=True)
+        )
+        user_roles = set(
+            request.user.user_roles.filter(tenant=request.tenant, role__is_active=True).values_list("role__code", flat=True)
+        )
+        is_mgr_role = bool(user_roles & {"REPORTING_MANAGER", "DEPARTMENT_MANAGER", "HR_ADMIN", "COMPANY_ADMIN", "HR_EXECUTIVE"})
+
+        team_q = Q(pk=-1)
+        if emp:
+            team_q = team_q | Q(reporting_manager=emp)
+        if headed_dept_ids:
+            team_q = team_q | Q(department_id__in=headed_dept_ids)
+
+        members_qs = (
+            Employee.objects.filter(tenant=request.tenant)
+            .filter(team_q)
+            .select_related("department", "designation", "branch")
+            .order_by("first_name", "last_name")
+        )
+        if emp:
+            members_qs = members_qs.exclude(pk=emp.pk)
+        members = list(members_qs)
+        member_ids = [m.id for m in members]
+
+        team_data = [
+            {
+                "id": m.id,
+                "employee_code": m.employee_code,
+                "full_name": m.full_name,
+                "email": m.email,
+                "department_name": m.department.name if m.department else None,
+                "designation_title": m.designation.title if m.designation else None,
+                "branch_name": m.branch.name if m.branch else None,
+                "employment_status": m.employment_status,
+            }
+            for m in members
+        ]
+
+        today_att = []
+        if member_ids and SubscriptionService.is_module_enabled(request.tenant, "ATTENDANCE"):
+            from apps.attendance.models import AttendanceLog
+
+            today = timezone.localdate()
+            logs = AttendanceLog.objects.filter(
+                tenant=request.tenant, employee_id__in=member_ids, attendance_date=today
+            ).select_related("employee")
+            today_att = [
+                {
+                    "employee_id": l.employee_id,
+                    "employee_name": l.employee.full_name,
+                    "status": l.status,
+                    "check_in": l.check_in.isoformat() if l.check_in else None,
+                    "check_out": l.check_out.isoformat() if l.check_out else None,
+                }
+                for l in logs
+            ]
+
+        team_leaves = []
+        if member_ids and SubscriptionService.is_module_enabled(request.tenant, "LEAVE"):
+            from apps.leaves.models import LeaveRequest
+
+            can_approve = user_has_permission(request.user, request.tenant, "approve_leave")
+            lqs = (
+                LeaveRequest.objects.filter(tenant=request.tenant, employee_id__in=member_ids)
+                .filter(Q(status="Pending") | Q(status="Approved", end_date__gte=timezone.localdate()))
+                .select_related("employee", "leave_type")
+                .order_by("-created_at")[:30]
+            )
+            team_leaves = [
+                {
+                    "id": lr.id,
+                    "employee_name": lr.employee.full_name,
+                    "leave_type_name": lr.leave_type.name,
+                    "start_date": lr.start_date.isoformat(),
+                    "end_date": lr.end_date.isoformat(),
+                    "total_days": str(lr.total_days),
+                    "status": lr.status,
+                    "reason": lr.reason,
+                    "can_review": can_approve and lr.status == "Pending",
+                }
+                for lr in lqs
+            ]
+
+        return Response(
+            {
+                "success": True,
+                "is_manager": is_mgr_role or bool(members),
+                "team_count": len(team_data),
+                "team_members": team_data,
+                "today_attendance": today_att,
+                "team_leaves": team_leaves,
+            }
+        )

@@ -1,8 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { StatusBadge } from "../../components/StatusBadge";
 
-export const AssetsPage: React.FC = () => {
+export const AssetsPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
+  const { hasPermission } = useAuth();
+  const isEssMode = mode === "ess";
+  const canManageAssets = !isEssMode && (hasPermission("edit_employee") || hasPermission("delete_employee"));
+
   const [assets, setAssets] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [assignMap, setAssignMap] = useState<Record<number, string>>({});
@@ -17,14 +22,16 @@ export const AssetsPage: React.FC = () => {
     purchase_cost: "0.00",
   });
 
-  const load = () => {
+  const load = useCallback(() => {
     api.get("/company/enterprise/assets/").then((res) => setAssets(res.data.results || []));
-    api.get("/company/hr/employees/").then((res) => setEmployees(res.data.results || []));
-  };
+    if (canManageAssets) {
+      api.get("/company/hr/employees/").then((res) => setEmployees(res.data.results || []));
+    }
+  }, [canManageAssets]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   const createAsset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,12 +77,17 @@ export const AssetsPage: React.FC = () => {
 
   return (
     <div>
-      <h4 className="fw-bold mb-1">IT &amp; Asset Management</h4>
-      <p className="text-muted small mb-4">Track company laptops, ID cards, licenses, and employee asset allocations</p>
+      <h4 className="fw-bold mb-1">{isEssMode ? "My Assigned IT Assets" : "IT & Asset Management (HR / IT Admin)"}</h4>
+      <p className="text-muted small mb-4">
+        {isEssMode
+          ? "Company laptops, ID cards, and equipment assigned to your profile"
+          : "Track company laptops, ID cards, licenses, and employee asset allocations"}
+      </p>
 
       {err && <div className="alert alert-danger py-2 small">{err}</div>}
 
-      <form onSubmit={createAsset} className="r2s-card p-4 mb-4">
+      {canManageAssets && (
+        <form onSubmit={createAsset} className="r2s-card p-4 mb-4">
         <div className="row g-2 align-items-end">
           <div className="col-md-2">
             <label className="form-label small mb-1">Asset Tag *</label>
@@ -117,11 +129,12 @@ export const AssetsPage: React.FC = () => {
           </div>
         </div>
       </form>
+      )}
 
       <div className="r2s-card overflow-hidden">
         <table className="table table-sm table-hover align-middle mb-0">
           <thead className="table-light">
-            <tr><th>Tag</th><th>Asset</th><th>Category</th><th>Make &amp; Model</th><th>Assigned To</th><th>Status</th><th className="text-end">Actions</th></tr>
+            <tr><th>Tag</th><th>Asset</th><th>Category</th><th>Make &amp; Model</th><th>Assigned To</th><th>Status</th>{canManageAssets && <th className="text-end">Actions</th>}</tr>
           </thead>
           <tbody>
             {assets.map((a) => (
@@ -135,24 +148,29 @@ export const AssetsPage: React.FC = () => {
                 <td className="small">{[a.make, a.model_name].filter(Boolean).join(" · ") || "—"}</td>
                 <td className="small">{a.assigned_to_name || "—"}</td>
                 <td><StatusBadge status={a.status === "Available" ? "Active" : a.status === "Assigned" ? "Trial" : "Pending"} /></td>
-                <td className="text-end">
-                  <div className="d-inline-flex gap-2 align-items-center">
-                    {a.status === "Available" && employees.length > 0 && (
-                      <>
-                        <select className="form-select form-select-sm" style={{ width: 150 }} value={assignMap[a.id] || String(employees[0].id)} onChange={(e) => setAssignMap({ ...assignMap, [a.id]: e.target.value })}>
-                          {employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}
-                        </select>
-                        <button onClick={() => assignAsset(a.id)} className="btn btn-sm btn-outline-primary">Assign</button>
-                      </>
-                    )}
-                    {a.status === "Assigned" && (
-                      <button onClick={() => returnAsset(a.id)} className="btn btn-sm btn-outline-success">Mark Returned</button>
-                    )}
-                    <button onClick={() => deleteAsset(a.id)} className="btn btn-sm btn-outline-danger">Delete</button>
-                  </div>
-                </td>
+                {canManageAssets && (
+                  <td className="text-end">
+                    <div className="d-inline-flex gap-2 align-items-center">
+                      {a.status === "Available" && employees.length > 0 && (
+                        <>
+                          <select className="form-select form-select-sm" style={{ width: 150 }} value={assignMap[a.id] || String(employees[0].id)} onChange={(e) => setAssignMap({ ...assignMap, [a.id]: e.target.value })}>
+                            {employees.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}
+                          </select>
+                          <button onClick={() => assignAsset(a.id)} className="btn btn-sm btn-outline-primary">Assign</button>
+                        </>
+                      )}
+                      {a.status === "Assigned" && (
+                        <button onClick={() => returnAsset(a.id)} className="btn btn-sm btn-outline-success">Mark Returned</button>
+                      )}
+                      <button onClick={() => deleteAsset(a.id)} className="btn btn-sm btn-outline-danger">Delete</button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
+            {assets.length === 0 && (
+              <tr><td colSpan={canManageAssets ? 7 : 6} className="text-center text-muted small py-4">No assigned assets found.</td></tr>
+            )}
           </tbody>
         </table>
       </div>

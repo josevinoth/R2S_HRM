@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { CalendarDays, Pencil, Plus, Trash2, X } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 
 export const HolidaysPage: React.FC = () => {
+  const { hasPermission } = useAuth();
+  const canManageHolidays = hasPermission("manage_company_settings") || hasPermission("manage_attendance");
   const [holidays, setHolidays] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [typeFilter, setTypeFilter] = useState<string>("");
@@ -21,12 +24,12 @@ export const HolidaysPage: React.FC = () => {
 
   const load = async () => {
     try {
-      const [hRes, bRes] = await Promise.all([
-        api.get("/company/time/holidays/"),
-        api.get("/company/branches/"),
-      ]);
+      const hRes = await api.get("/company/time/holidays/");
       setHolidays(hRes.data.results || []);
-      setBranches(bRes.data.results || []);
+      if (canManageHolidays) {
+        const bRes = await api.get("/company/branches/");
+        setBranches(bRes.data.results || []);
+      }
     } catch {
       setErr("Failed to load holiday calendar.");
     }
@@ -109,8 +112,9 @@ export const HolidaysPage: React.FC = () => {
       {err && <div className="alert alert-danger py-2 small">{err}</div>}
 
       <div className="row g-4">
-        <div className="col-lg-4">
-          <form onSubmit={handleSubmit} className="r2s-card p-3">
+        {canManageHolidays && (
+          <div className="col-lg-4">
+            <form onSubmit={handleSubmit} className="r2s-card p-3">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h6 className="fw-bold mb-0">{editingId ? "Edit Holiday" : "Add Holiday"}</h6>
               {editingId && (
@@ -166,8 +170,9 @@ export const HolidaysPage: React.FC = () => {
             </div>
           </form>
         </div>
+        )}
 
-        <div className="col-lg-8">
+        <div className={canManageHolidays ? "col-lg-8" : "col-12"}>
           <div className="r2s-card p-3">
             <table className="table table-sm align-middle mb-0">
               <thead className="table-light">
@@ -177,7 +182,7 @@ export const HolidaysPage: React.FC = () => {
                   <th>Holiday Name</th>
                   <th>Type</th>
                   <th>Branch</th>
-                  <th className="text-end">Actions</th>
+                  {canManageHolidays && <th className="text-end">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -194,21 +199,23 @@ export const HolidaysPage: React.FC = () => {
                       </td>
                       <td className="small"><span className="badge bg-info-subtle text-info">{h.holiday_type}</span></td>
                       <td className="small text-muted">{h.branch_name || "All Branches"}</td>
-                      <td className="text-end">
-                        <div className="btn-group btn-group-sm">
-                          <button className="btn btn-outline-primary" onClick={() => startEdit(h)} title="Edit">
-                            <Pencil size={13} />
-                          </button>
-                          <button className="btn btn-outline-danger" onClick={() => handleDelete(h.id)} title="Delete">
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
+                      {canManageHolidays && (
+                        <td className="text-end">
+                          <div className="btn-group btn-group-sm">
+                            <button className="btn btn-outline-primary" onClick={() => startEdit(h)} title="Edit">
+                              <Pencil size={13} />
+                            </button>
+                            <button className="btn btn-outline-danger" onClick={() => handleDelete(h.id)} title="Delete">
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
                 {filtered.length === 0 && (
-                  <tr><td colSpan={6} className="text-center py-4 text-muted small">No holidays added for this filter.</td></tr>
+                  <tr><td colSpan={canManageHolidays ? 6 : 5} className="text-center py-4 text-muted small">No holidays added for this filter.</td></tr>
                 )}
               </tbody>
             </table>

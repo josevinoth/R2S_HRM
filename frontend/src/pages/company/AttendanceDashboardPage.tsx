@@ -7,8 +7,9 @@ import { StatCard } from "../../components/StatCard";
 import { StatusBadge } from "../../components/StatusBadge";
 import { downloadAuthorizedCsv } from "../../utils/download";
 
-export const AttendanceDashboardPage: React.FC = () => {
+export const AttendanceDashboardPage: React.FC<{ mode?: "admin" | "ess" }> = ({ mode = "admin" }) => {
   const { hasPermission } = useAuth();
+  const isEssMode = mode === "ess";
   const [ess, setEss] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
@@ -23,8 +24,8 @@ export const AttendanceDashboardPage: React.FC = () => {
     reason: "",
   });
 
-  const canViewAll = hasPermission("view_attendance");
-  const canManage = hasPermission("manage_attendance");
+  const canViewAll = !isEssMode && (hasPermission("manage_attendance") || hasPermission("approve_leave"));
+  const canManage = !isEssMode && hasPermission("manage_attendance");
 
   const load = useCallback(async () => {
     const essRes = await api.get("/company/time/ess/");
@@ -39,8 +40,11 @@ export const AttendanceDashboardPage: React.FC = () => {
       setSummary(sumRes.data.data);
       setLogs(logRes.data.results || []);
       setRegs(regRes.data.results || []);
+    } else if (hasPermission("view_attendance")) {
+      const regRes = await api.get("/company/time/regularizations/");
+      setRegs(regRes.data.results || []);
     }
-  }, [canViewAll]);
+  }, [canViewAll, hasPermission]);
 
   useEffect(() => {
     load();
@@ -88,11 +92,13 @@ export const AttendanceDashboardPage: React.FC = () => {
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-          <h4 className="fw-bold mb-1">Attendance &amp; Time Tracking</h4>
-          <p className="text-muted small mb-0">Daily punch-in/out, shift tracking, and attendance regularization</p>
+          <h4 className="fw-bold mb-1">{isEssMode ? "My Attendance & Regularization" : "Attendance & Time Tracking (HR Admin)"}</h4>
+          <p className="text-muted small mb-0">
+            {isEssMode ? "Daily check-in/out, personal logs, and attendance regularization requests" : "Team attendance summary, logs, CSV export, and regularization approvals"}
+          </p>
         </div>
-        <Link to="/company/timesheets" className="btn btn-sm btn-outline-primary d-flex align-items-center gap-2">
-          <FileClock size={15} /> Log Timesheet Hours (Non-Biometric)
+        <Link to={isEssMode ? "/company/my-timesheets" : "/company/timesheets"} className="btn btn-sm btn-outline-primary d-flex align-items-center gap-2">
+          <FileClock size={15} /> {isEssMode ? "My Timesheets" : "Log / Review Timesheets"}
         </Link>
       </div>
 
@@ -219,7 +225,7 @@ export const AttendanceDashboardPage: React.FC = () => {
             </form>
           )}
 
-          {canManage && (
+          {canManage ? (
             <div className="r2s-card p-4">
               <h6 className="fw-bold mb-3">Regularization Queue</h6>
               {regs.filter((r) => r.status === "Pending").map((r) => (
@@ -235,6 +241,20 @@ export const AttendanceDashboardPage: React.FC = () => {
               {regs.filter((r) => r.status === "Pending").length === 0 && (
                 <div className="text-muted small">No pending regularizations.</div>
               )}
+            </div>
+          ) : (
+            <div className="r2s-card p-4">
+              <h6 className="fw-bold mb-3">My Regularization Requests</h6>
+              {regs.map((r) => (
+                <div key={r.id} className="border-bottom pb-2 mb-2 small d-flex justify-content-between align-items-center">
+                  <div>
+                    <div className="fw-semibold">{r.attendance_date}</div>
+                    <div className="text-muted">{r.reason}</div>
+                  </div>
+                  <StatusBadge status={r.status} />
+                </div>
+              ))}
+              {regs.length === 0 && <div className="text-muted small">No regularization requests yet.</div>}
             </div>
           )}
         </div>

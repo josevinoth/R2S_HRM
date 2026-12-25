@@ -97,13 +97,29 @@ def test_hr_analytics_bi_calculations_permissions_exports_and_isolation(bi_tenan
             date_of_joining=first_of_month - timedelta(days=200), exit_date=today,
         )
 
-        # HR Admin user (lacks view_payroll permission!)
+        # HR Executive user (lacks view_payroll permission!) + HR Admin (has ALL modules) + Regular Employee
         hr_user = User.objects.create_user(
-            email="hradmin@alphabi.example", password="Password123!", first_name="HR",
+            email="hrexec@alphabi.example", password="Password123!", first_name="HRExec",
             is_active=True, email_verified=True, status=User.Status.ACTIVE,
         )
         TenantMembership.objects.create(user=hr_user, tenant=t_a, is_default=True, is_active=True)
-        UserRole.objects.create(tenant=t_a, user=hr_user, role=Role.objects.get(tenant=None, code="HR_ADMIN"))
+        UserRole.objects.create(tenant=t_a, user=hr_user, role=Role.objects.get(tenant=None, code="HR_EXECUTIVE"))
+
+        hr_full_user = User.objects.create_user(
+            email="hradmin_full@alphabi.example", password="Password123!", first_name="HRAdmin",
+            is_active=True, email_verified=True, status=User.Status.ACTIVE,
+        )
+        TenantMembership.objects.create(user=hr_full_user, tenant=t_a, is_default=True, is_active=True)
+        UserRole.objects.create(tenant=t_a, user=hr_full_user, role=Role.objects.get(tenant=None, code="HR_ADMIN"))
+
+        emp_user = User.objects.create_user(
+            email="asha@alphabi.example", password="Password123!", first_name="Asha",
+            is_active=True, email_verified=True, status=User.Status.ACTIVE,
+        )
+        TenantMembership.objects.create(user=emp_user, tenant=t_a, is_default=True, is_active=True)
+        UserRole.objects.create(tenant=t_a, user=emp_user, role=Role.objects.get(tenant=None, code="EMPLOYEE"))
+        e1.user = emp_user
+        e1.save(update_fields=["user"])
 
         # Shift with Saturday/Sunday weekly off + Attendance logs & exception
         shift = Shift.objects.create(
@@ -185,7 +201,9 @@ def test_hr_analytics_bi_calculations_permissions_exports_and_isolation(bi_tenan
         )
 
     client_a = _login("ananya@alphabi.example")
-    client_hr = _login("hradmin@alphabi.example")
+    client_hr = _login("hrexec@alphabi.example")
+    client_hr_admin = _login("hradmin_full@alphabi.example")
+    client_emp = _login("asha@alphabi.example")
     client_b = _login("bharat@betabi.example")
 
     # Overview KPIs + Payroll permission redaction
@@ -260,8 +278,56 @@ def test_hr_analytics_bi_calculations_permissions_exports_and_isolation(bi_tenan
     assert pdf_res.status_code == 200
     assert pdf_res.content.startswith(b"%PDF-")
 
-    # HR Admin cannot export Payroll!
+    # HR Admin has ALL modules including Payroll Analytics!
+    assert client_hr_admin.get("/api/v1/company/analytics/payroll/?preset=this_year").status_code == 200
+    assert client_hr_admin.get("/api/v1/company/hr/employees/").status_code == 200
+    assert client_hr_admin.get("/api/v1/company/ops/jobs/").status_code == 200
+
+    # HR Executive cannot export Payroll!
     assert client_hr.get("/api/v1/company/analytics/export/?section=payroll&file_format=csv").status_code == 403
+
+    # Regular Employee (user level) is blocked from HR-Admin-only modules and scoped to self on shared APIs!
+    assert client_emp.get("/api/v1/company/hr/employees/").status_code == 403
+    assert client_emp.get("/api/v1/company/ops/jobs/").status_code == 403
+    assert client_emp.get("/api/v1/company/payroll/runs/").status_code == 403
+    assert client_emp.get("/api/v1/company/time/roster/").status_code == 403
+    assert client_emp.get("/api/v1/company/leaves/balances/").status_code == 403
+    # Employee cannot apply leave for another employee (e2)
+    bad_lv = client_emp.post(
+        "/api/v1/company/leaves/requests/",
+        {"employee": e2.id, "leave_type": lt.id, "start_date": today.isoformat(), "end_date": today.isoformat(), "reason": "Spoof"},
+        format="json",
+    )
+    assert bad_lv.status_code == 403
+
+    # ESS Salary Structure & Team permissions
+    ess_pay = client_emp.get("/api/v1/company/payroll/ess/")
+    assert ess_pay.status_code == 200
+    assert ess_pay.data["salary_structure"] is not None
+    assert ess_pay.data["salary_structure"]["ctc_annual"] == "1200000.00"
+    assert client_emp.get("/api/v1/company/hr/ess/team/").status_code == 403
+    assert client_hr_admin.get("/api/v1/company/hr/ess/team/").status_code == 200
+
+    # ESS My Timesheets: employee can open, log hours, submit own sheet, blocked from others/approval
+    ts_create = client_emp.post(
+        "/api/v1/company/time/timesheets/",
+        {"week_start_date": first_of_month.isoformat()},
+        format="json",
+    )
+    assert ts_create.status_code == 201
+    ts_id = ts_create.data["data"]["id"]
+    wk_start = ts_create.data["data"]["week_start_date"]
+    ts_entry = client_emp.post(
+        f"/api/v1/company/time/timesheets/{ts_id}/add-entry/",
+        {"work_date": wk_start, "project_name": "Core API", "task_description": "Implemented ESS tests", "hours_worked": "8.00"},
+        format="json",
+    )
+    assert ts_entry.status_code == 201
+    ts_submit = client_emp.post(f"/api/v1/company/time/timesheets/{ts_id}/submit/", {}, format="json")
+    assert ts_submit.status_code == 200
+    assert ts_submit.data["data"]["status"] == "Submitted"
+    assert client_emp.post(f"/api/v1/company/time/timesheets/{ts_id}/review/", {"approve": True}, format="json").status_code == 403
+    assert client_emp.post("/api/v1/company/time/timesheets/", {"employee": e2.id}, format="json").status_code == 403
 
     # Tenant B isolation
     wf_b = client_b.get("/api/v1/company/analytics/workforce/?preset=this_month")

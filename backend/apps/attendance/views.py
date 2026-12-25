@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -108,7 +109,12 @@ class AttendanceLogViewSet(viewsets.ModelViewSet):
     search_fields = ["employee__first_name", "employee__last_name", "employee__employee_code"]
 
     def get_queryset(self):
-        return AttendanceLog.objects.filter(tenant=self.request.tenant).select_related("employee", "shift")
+        qs = AttendanceLog.objects.filter(tenant=self.request.tenant).select_related("employee", "shift")
+        if user_has_permission(self.request.user, self.request.tenant, "manage_attendance"):
+            return qs
+        if user_has_permission(self.request.user, self.request.tenant, "approve_leave"):
+            return qs.filter(Q(employee__user=self.request.user) | Q(employee__reporting_manager__user=self.request.user))
+        return qs.filter(employee__user=self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
@@ -170,9 +176,18 @@ class AttendanceRegularizationViewSet(viewsets.ModelViewSet):
     filterset_fields = ["status", "employee"]
 
     def get_queryset(self):
-        return AttendanceRegularization.objects.filter(tenant=self.request.tenant).select_related("employee")
+        qs = AttendanceRegularization.objects.filter(tenant=self.request.tenant).select_related("employee")
+        if user_has_permission(self.request.user, self.request.tenant, "manage_attendance"):
+            return qs
+        return qs.filter(employee__user=self.request.user)
 
     def perform_create(self, serializer):
+        emp = serializer.validated_data["employee"]
+        if (
+            not user_has_permission(self.request.user, self.request.tenant, "manage_attendance")
+            and emp.user_id != self.request.user.id
+        ):
+            raise PermissionDenied("You may only submit attendance regularization for your own profile.")
         serializer.save(tenant=self.request.tenant)
 
     @action(detail=True, methods=["post"])
@@ -251,7 +266,7 @@ class ShiftRosterViewSet(viewsets.ViewSet):
     permission_classes = [HasTenantPermission]
     required_module = "ATTENDANCE"
     permission_map = {
-        "GET": "view_attendance",
+        "GET": "manage_attendance",
         "POST": "manage_attendance",
     }
 
@@ -434,7 +449,7 @@ class TimesheetViewSet(viewsets.ModelViewSet):
             .select_related("employee", "reviewed_by")
             .prefetch_related("entries")
         )
-        if not user_has_permission(self.request.user, self.request.tenant, "view_attendance"):
+        if not user_has_permission(self.request.user, self.request.tenant, "manage_attendance"):
             return qs.filter(employee__user=self.request.user)
         return qs
 
@@ -447,6 +462,14 @@ class TimesheetViewSet(viewsets.ModelViewSet):
             if not emp:
                 return Response(
                     {"success": False, "error": {"message": "Employee not found for this company."}},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if (
+                emp.user_id != request.user.id
+                and not user_has_permission(request.user, request.tenant, "manage_attendance")
+            ):
+                return Response(
+                    {"success": False, "error": {"message": "You can only open timesheets for yourself."}},
                     status=status.HTTP_403_FORBIDDEN,
                 )
         if not emp:

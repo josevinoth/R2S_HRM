@@ -1,0 +1,212 @@
+{
+  "total_duration_seconds": 1269.9,
+  "scenes": [
+    {
+      "id": "01",
+      "module": "1. R2S HRM Introduction",
+      "scene_start": 0.0,
+      "scene_end": 45.5,
+      "narration_start": 1.2,
+      "narration_end": 37.18,
+      "duration": 45.5
+    },
+    {
+      "id": "02",
+      "module": "2. MedAxis Company Scenario",
+      "scene_start": 45.5,
+      "scene_end": 90.77,
+      "narration_start": 46.7,
+      "narration_end": 86.54,
+      "duration": 45.27
+    },
+    {
+      "id": "03",
+      "module": "3. Company Setup",
+      "scene_start": 90.77,
+      "scene_end": 149.64,
+      "narration_start": 95.27,
+      "narration_end": 138.47,
+      "duration": 58.87
+    },
+    {
+      "id": "04",
+      "module": "4. Departments & Organisational Hierarchy",
+      "scene_start": 149.64,
+      "scene_end": 217.84,
+      "narration_start": 154.14,
+      "narration_end": 210.25,
+      "duration": 68.2
+    },
+    {
+      "id": "05",
+      "module": "5. Recruitment \u2014 Openings & Candidates",
+      "scene_start": 217.84,
+      "scene_end": 271.87,
+      "narration_start": 222.34,
+      "narration_end": 265.64,
+      "duration": 54.03
+    },
+    {
+      "id": "06",
+      "module": "6. Candidate Tracking & Stage Timestamps",
+      "scene_start": 271.87,
+      "scene_end": 322.7,
+      "narration_start": 276.37,
+      "narration_end": 316.52,
+      "duration": 50.83
+    },
+    {
+      "id": "07",
+      "module": "7. Interview Management",
+      "scene_start": 322.7,
+      "scene_end": 372.87,
+      "narration_start": 327.2,
+      "narration_end": 366.66,
+      "duration": 50.17
+    },
+    {
+      "id": "08",
+      "module": "8. Offer Management",
+      "scene_start": 372.87,
+      "scene_end": 433.27,
+      "narration_start": 377.37,
+      "narration_end": 426.95,
+      "duration": 60.4
+    },
+    {
+      "id": "09",
+      "module": "9. Employee Joining & Conversion",
+      "scene_start": 433.27,
+      "scene_end": 486.24,
+      "narration_start": 437.77,
+      "narration_end": 479.91,
+      "duration": 52.97
+    },
+    {
+      "id": "10",
+      "module": "10. Employee Directory",
+      "scene_start": 486.24,
+      "scene_end": 540.04,
+      "narration_start": 490.74,
+      "narration_end": 533.72,
+      "duration": 53.8
+    },
+    {
+      "id": "11",
+      "module": "11. User Access & Role-Based Control",
+      "scene_start": 540.04,
+      "scene_end": 609.74,
+      "narration_start": 544.54,
+      "narration_end": 593.02,
+      "duration": 69.7
+    },
+    {
+      "id": "12a",
+      "module": "12A. My ESS \u2014 Employee Login & Dashboard",
+      "scene_start": 609.74,
+      "scene_end": 683.34,
+      "narration_start": 614.24,
+      "narration_end": 666.99,
+      "duration": 73.6
+    },
+    {
+      "id": "12b",
+      "module": "12B. My ESS \u2014 Profile, Documents & Attendance",
+      "scene_start": 683.34,
+      "scene_end": 750.04,
+      "narration_start": 687.84,
+      "narration_end": 743.81,
+      "duration": 66.7
+    },
+    {
+      "id": "12c",
+      "module": "12C. My ESS \u2014 Applying for Leave",
+      "scene_start": 750.04,
+      "scene_end": 799.31,
+      "narration_start": 754.54,
+      "narration_end": 793.18,
+      "duration": 49.27
+    },
+    {
+      "id": "12d",
+      "module": "12D. My ESS \u2014 Manager Approval & Balance Sync",
+      "scene_start": 799.31,
+      "scene_end": 852.18,
+      "narration_start": 803.81,
+      "narration_end": 846.0,
+      "duration": 52.87
+    },
+    {
+      "id": "12e",
+      "module": "12E. My ESS \u2014 Payslips, Salary, Requests & Benefits",
+      "scene_start": 852.18,
+      "scene_end": 927.45,
+      "narration_start": 856.68,
+      "narration_end": 916.15,
+      "duration": 75.27
+    },
+    {
+      "id": "13",
+      "module": "13. Attendance & Shift Management",
+      "scene_start": 927.45,
+      "scene_end": 982.05,
+      "narration_start": 931.95,
+      "narration_end": 975.92,
+      "duration": 54.6
+    },
+    {
+      "id": "14",
+      "module": "14. Leave Management",
+      "scene_start": 982.05,
+      "scene_end": 1026.68,
+      "narration_start": 986.55,
+      "narration_end": 1020.53,
+      "duration": 44.63
+    },
+    {
+      "id": "15",
+      "module": "15. Payroll Management",
+      "scene_start": 1026.68,
+      "scene_end": 1077.51,
+      "narration_start": 1031.18,
+      "narration_end": 1071.28,
+      "duration": 50.83
+    },
+    {
+      "id": "16",
+      "module": "16. Performance & Training",
+      "scene_start": 1077.51,
+      "scene_end": 1129.11,
+      "narration_start": 1082.01,
+      "narration_end": 1122.59,
+      "duration": 51.6
+    },
+    {
+      "id": "17",
+      "module": "17. HR Analytics & Reports (BI)",
+      "scene_start": 1129.11,
+      "scene_end": 1187.94,
+      "narration_start": 1133.61,
+      "narration_end": 1181.25,
+      "duration": 58.83
+    },
+    {
+      "id": "18",
+      "module": "18. Management Benefits",
+      "scene_start": 1187.94,
+      "scene_end": 1234.51,
+      "narration_start": 1192.44,
+      "narration_end": 1224.22,
+      "duration": 46.57
+    },
+    {
+      "id": "19",
+      "module": "19. Professional Closing",
+      "scene_start": 1234.51,
+      "scene_end": 1269.89,
+      "narration_start": 1235.71,
+      "narration_end": 1261.8,
+      "duration": 35.38
+    }
+  ]
+}
